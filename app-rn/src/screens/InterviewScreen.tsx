@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { interview } from '../ai/hermes';
+import { activarCobroEntrega } from '../ai/pey';
 import { configurar, conExtras, detectarExtras, extraerMonto, leerRespuestaExtras, PREGUNTA_EXTRAS, PREGUNTA_META } from '../ai/configurador';
 import { useStore } from '../store';
 import { HERRERO, PREDISENOS, TIENDITA, type BusinessProfile, type ChatTurn, type PredisenoId } from '../types';
@@ -56,7 +57,8 @@ export default function InterviewScreen({ onDone }: { onDone?: () => void }) {
   const userTurns = hist.filter((h) => h.role === 'user').length;
   const pregunta = [...hist].reverse().find((h) => h.role === 'assistant')?.content ?? '';
   const ops = loading ? null : opciones(pregunta, asking, userTurns);
-  const conUI = (p: BusinessProfile, h: ChatTurn[] = []) => ({ ...p, ui: configurar(p, h) });
+  // Hermes × Pey: si el negocio entrega pedidos o trabajos, se enciende el cobro CoDi con Pey (ai/pey.ts)
+  const conUI = (p0: BusinessProfile, h: ChatTurn[] = []) => { const p = activarCobroEntrega(p0, textoUsuario(h)); return { ...p, ui: configurar(p, h) }; };
   const textoUsuario = (h: ChatTurn[]) => h.filter((x) => x.role === 'user').map((x) => x.content).join(' ');
 
   useEffect(() => { setSel([]); if (pregunta) speak(pregunta); }, [pregunta]);
@@ -250,6 +252,9 @@ export function ProfileReview({ profile, model, onConfirm, onRestart }: { profil
         <ToggleRow label="Anticipos" value={p.modules.deposits} onChange={(v) => mod('deposits', v)} />
         <ToggleRow label="Rentas" hint="Con depósito y fecha de devolución" value={!!p.modules.rentals} onChange={(v) => mod('rentals', v)} />
         <ToggleRow label="Entregas a domicilio" value={!!p.modules.delivery} onChange={(v) => mod('delivery', v)} />
+        <ToggleRow label="Cobrar con CoDi (Pey)" hint="Al pagarse, el pedido queda «listo para entregar»" value={!!p.modules.cobro_pey}
+          onChange={(v) => { const np = v && !p.payment_methods.includes('codi') ? { ...p, payment_methods: [...p.payment_methods, 'codi'] } : p;
+            setP({ ...np, modules: { ...np.modules, cobro_pey: v }, ui: { ...configurar({ ...np, modules: { ...np.modules, cobro_pey: v } }), ingresoMetaMXN: ui.ingresoMetaMXN, periodicidadMeta: ui.periodicidadMeta, metaDeclarada: ui.metaDeclarada } }); }} />
         <ToggleRow label="Mi giro solo acepta pagos digitales" value={p.digital_only_sector} onChange={(v) => setP({ ...p, digital_only_sector: v })} />
       </Card>
       <Card>

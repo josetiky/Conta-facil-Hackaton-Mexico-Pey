@@ -3,6 +3,7 @@ import { chat, loadLLM, qvacState } from './qvac';
 import { INTERVIEW_SYSTEM, INTERVIEW_SYSTEM_V2, STRUCTURE_SYSTEM, ASSISTANT_SYSTEM } from './prompts';
 import KB from './knowledge_base_ley.json';
 import { limpiarSalidaIA } from './limpiar';
+import { CONFIRMACION_SYSTEM, fraseConfirmacionFija, promptConfirmacion, validarFrase, type VentaPagada } from './pey';
 import { defaultProfile, uid, type BusinessProfile, type ChatTurn, type ReceiptItem, type Structured } from '../types';
 
 export let forceMock = false;
@@ -172,4 +173,16 @@ export async function assistant(query: string, profile: BusinessProfile | null, 
   }
   return { answer, needs_confirmation: confirm, out_of_scope: oos,
     sources: Array.from(new Set(ctx.map((d) => d.source))), model: r.model };
+}
+
+// ─────────── Confirmación de pago (Pey · PAID) ───────────
+/** Frase para decir en voz alta cuando Pey confirma el pago, con el vocabulario del negocio.
+ *  Usa el mismo Hermes (QVAC); si no está (MOCK), falla o dice algo raro (montos inventados, sin "Pagado"), usa la frase fija. */
+export async function fraseConfirmacionPago(perfil: BusinessProfile | null | undefined, venta: VentaPagada) {
+  const fija = fraseConfirmacionFija(perfil, venta);
+  const r = await withFallback<string>(
+    () => chat(CONFIRMACION_SYSTEM, [{ role: 'user', content: promptConfirmacion(perfil, venta) }], 80),
+    () => fija);
+  const ok = r.usedMock ? fija : validarFrase(r.v, venta);
+  return { texto: ok ?? fija, model: ok ? r.model : 'MOCK (frase fija: la IA no dio una frase válida)', usedMock: r.usedMock || !ok };
 }
