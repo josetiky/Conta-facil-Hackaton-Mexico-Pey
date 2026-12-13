@@ -77,7 +77,7 @@ export function configurar(p: BusinessProfile, hist: ChatTurn[] = []): UIConfig 
   orden.push('asistente');
 
   const activos = [p.modules.inventory && 'inventario con foto de tickets', p.modules.quotes && 'cotizaciones', rentas && 'rentas con depósito y devolución',
-    entregas && 'entregas a domicilio', 'cobros', 'meta de ingresos'].filter(Boolean);
+    entregas && 'entregas a domicilio', p.modules.cobro_pey ? 'cobro con CoDi (Pey) y aviso de «listo para entregar»' : 'cobros', 'meta de ingresos'].filter(Boolean);
   const ocultos = [!p.modules.inventory && 'inventario', !p.modules.quotes && 'cotizaciones', !rentas && 'rentas', !entregas && 'entregas'].filter(Boolean);
   const y = (xs: any[]) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1] : xs.join(''));
   const mensajeBienvenida = `Activé ${y(activos)}.` + (ocultos.length ? ` Oculté ${y(ocultos)} para que tu pantalla quede limpia (los puedes prender en Ajustes).` : '');

@@ -1,6 +1,7 @@
 // Contratos de datos (mismos que backend/schemas.py y el JSON que produce Hermes)
 export type Modules = { sales: boolean; purchases: boolean; inventory: boolean; quotes: boolean; deposits: boolean;
-  rentals?: boolean; delivery?: boolean }; // rentas y entregas a domicilio: las detecta el Configurador (v2), el LoRA v1 no las conoce
+  rentals?: boolean; delivery?: boolean;
+  cobro_pey?: boolean }; // cobro CoDi real con Pey + pedido «listo_para_entregar» al pagarse: lo enciende Hermes si el negocio entrega pedidos (ai/pey.ts) // rentas y entregas a domicilio: las detecta el Configurador (v2), el LoRA v1 no las conoce
 export type Terminology = { item: string; items: string; stock: string; purchase: string; sale: string };
 export type BusinessProfile = {
   schema_version: number; business_name: string; giro: string; modules: Modules; intake_modes: string[];
