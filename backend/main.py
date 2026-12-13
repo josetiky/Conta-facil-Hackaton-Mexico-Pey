@@ -13,11 +13,13 @@ import llm
 import rag
 import vision
 import payments_mp
+import payments_pey
 from schemas import (AssistantRequest, AssistantResponse, BusinessProfile, CoDiRequest, DetectResponse,
                      InterviewRequest, InterviewResponse, StructureRequest, StructureResponse)
 
 app = FastAPI(title="QuickCoti OS API", version="1.0.0")
 app.include_router(payments_mp.router)
+app.include_router(payments_pey.router)
 MAX_BYTES = 12 * 1024 * 1024
 
 
@@ -40,7 +42,7 @@ def root():
 @app.get("/api/v1/health")
 def health():
     """Evidencia para el jurado: qué pesos está usando la app (hash = el del paquete de entrenamiento)."""
-    return {"status": "ok", "mock_mode": llm.MOCK, "mercado_pago": payments_mp.mode(),
+    return {"status": "ok", "mock_mode": llm.MOCK, "mercado_pago": payments_mp.mode(), "pey": payments_pey.mode(),
             "vision": {"file": vision.model_label(), "sha256": sha256_of(vision.WEIGHTS)},
             "llm": {"model": llm.model_label(), "base_url": llm.BASE_URL,
                     "lora_sha256": sha256_of(os.getenv("LORA_ADAPTER", "../models/quickcoti-lora.gguf"))}}

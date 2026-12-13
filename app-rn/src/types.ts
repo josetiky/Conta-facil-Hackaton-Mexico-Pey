@@ -59,6 +59,8 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   efectivo: 'Efectivo', tarjeta: 'Tarjeta (SIMULADO)', codi: 'CoDi QR (SIMULADO)', transferencia: 'Transferencia',
   efectivo_contingencia: 'Efectivo por contingencia',
 };
+/** Etiqueta para mostrar: un cobro 'codi' que NO es simulado es CoDi real con Pey. */
+export const etiquetaPago = (m: PaymentMethod, simulado: boolean) => (m === 'codi' && !simulado ? 'CoDi (Pey)' : PAYMENT_LABEL[m]);
 export const isDigital = (m: PaymentMethod) => m === 'tarjeta' || m === 'codi' || m === 'transferencia';
 
 export type Product = { id: string; name: string; unitCost: number; price: number | null; stock: number };
@@ -76,7 +78,7 @@ export const money = (n: number) => '$' + (n || 0).toLocaleString('es-MX', { min
 // ─── Rentas y entregas a domicilio ───
 export type Rental = { id: string; date: string; client: string; phone: string; items: string; amount: number; deposit: number;
   returnDate: string; status: 'activa' | 'devuelta'; depositReturned: boolean; returnedAt: string | null };
-export type DeliveryStatus = 'pendiente' | 'en_camino' | 'entregado' | 'cancelado';
+export type DeliveryStatus = 'pendiente' | 'listo_para_entregar' | 'en_camino' | 'entregado' | 'cancelado';
 export type Delivery = { id: string; date: string; client: string; phone: string; address: string; concept: string; amount: number; fee: number;
   status: DeliveryStatus; updatedAt: string };
-export const DELIVERY_LABEL: Record<DeliveryStatus, string> = { pendiente: '🕐 Pendiente', en_camino: '🛵 En camino', entregado: '✅ Entregado', cancelado: '✖️ Cancelado' };
+export const DELIVERY_LABEL: Record<DeliveryStatus, string> = { pendiente: '🕐 Pendiente', listo_para_entregar: '📦 Listo para entregar', en_camino: '🛵 En camino', entregado: '✅ Entregado', cancelado: '✖️ Cancelado' };

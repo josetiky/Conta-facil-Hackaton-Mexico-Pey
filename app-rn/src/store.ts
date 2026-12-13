@@ -209,7 +209,7 @@ export function snapshot(s: Pick<S, 'sales' | 'purchases' | 'products'> & Partia
   const rAct = (s.rentals ?? []).filter((r) => r.status === 'activa');
   if (s.rentals?.length) { out.rentas_activas = rAct.length; out.rentas_vencidas = rAct.filter((r) => r.returnDate && new Date(r.returnDate) < new Date()).length;
     out.depositos_por_devolver = rAct.reduce((a, r) => a + r.deposit, 0); }
-  if (s.deliveries?.length) { out.entregas_pendientes = s.deliveries.filter((d) => d.status === 'pendiente' || d.status === 'en_camino').length;
+  if (s.deliveries?.length) { out.entregas_pendientes = s.deliveries.filter((d) => d.status === 'pendiente' || d.status === 'listo_para_entregar' || d.status === 'en_camino').length;
     out.entregas_hoy = s.deliveries.filter((d) => new Date(d.date).toDateString() === today && d.status === 'entregado').length; }
   const abiertas = (s.cotizaciones ?? []).filter(abierta);
   if (abiertas.length) { out.cotizaciones_por_cobrar = abiertas.length; out.por_cobrar = totalPorCobrar(abiertas); }

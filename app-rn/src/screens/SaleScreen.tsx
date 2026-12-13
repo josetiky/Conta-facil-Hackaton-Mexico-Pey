@@ -1,15 +1,18 @@
-// Cobro: efectivo · Mercado Pago REAL celular a celular (QR) · CoDi SIMULADO · efectivo por contingencia si falla lo digital.
+// Cobro: efectivo · CoDi REAL con Pey (QR del banco) · Mercado Pago REAL celular a celular (QR) · CoDi SIMULADO (solo respaldo)
+// · efectivo por contingencia si falla lo digital. Con Pey, al pagarse: bitácora + pedido «listo_para_entregar» + aviso por voz.
 // También cobra pagos de cotizaciones de Por cobrar (anticipo o liquidación, monto fijo). Antes de registrar pide confirmar:
 // una venta registrada ya no se modifica. Después del cobro: factura SIMULADA (si el cliente la quiere) y WhatsApp.
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useStore } from '../store';
-import { mpCreate, mpStatus } from '../payments';
+import { mpCreate, mpStatus, peyCreate, peyStatus, type PeyEstado, type PeyQR } from '../payments';
+import { ESTADO_AL_PAGAR, usaCobroPey } from '../ai/pey';
+import { fraseConfirmacionPago } from '../ai/hermes';
 import { crearCobroCodi, liquidarCodi, type CobroCodi } from '../codi';
 import { compartirDocumento, compartirTicket, pdfDisponible, ticketTexto, type Ticket } from '../ticket';
 import { facturaHTML, facturaTexto } from '../documentos';
-import { money, PAYMENT_LABEL, uid, type PaymentMethod } from '../types';
+import { etiquetaPago, money, uid, type PaymentMethod } from '../types';
 import { agregarProducto, aRenglones, lineasDesdePreset, resumenRenglones, totalRenglones, type LineaVenta } from '../venta';
 import { abierta, conceptoPago, pagado, saldo, tipoDePago, type Cotizacion } from '../cotizacion';
 import { armarFactura, folioFactura, RFC_PUBLICO, normalizarRFC, tipoPersona, type Factura, type Receptor } from '../factura';
@@ -38,6 +41,9 @@ export default function SaleScreen({ route, navigation }: any) {
   const [mp, setMp] = useState<MP | null>(null);
   const [mpState, setMpState] = useState<any>(null);
   const [codi, setCodi] = useState<CobroCodi | null>(null);
+  const [pey, setPey] = useState<PeyQR | null>(null);
+  const [peyState, setPeyState] = useState<PeyEstado | null>(null);
+  const pagandoPey = useRef(false);
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [comprador, setComprador] = useState<string>(preset.cliente ?? cot?.cliente ?? '');
   const [busy, setBusy] = useState(false);
@@ -65,7 +71,7 @@ export default function SaleScreen({ route, navigation }: any) {
     if (out.allowed && status === 'pagada') {
       const c2 = out.cotizacion;
       setTicket({ folio: ref ?? `VTA-${Date.now().toString().slice(-6)}`, negocio: st.profile?.business_name ?? 'Mi negocio', concepto: conceptR || 'Venta',
-        monto: amount, metodo: PAYMENT_LABEL[method], estatus: 'PAGADO', fecha: new Date().toISOString(), cliente: comprador || undefined, simulado: sim,
+        monto: amount, metodo: etiquetaPago(method, sim), estatus: 'PAGADO', fecha: new Date().toISOString(), cliente: comprador || undefined, simulado: sim,
         renglones: c2 ? c2.renglones : items,
         ...(c2 ? { cotizacion: { folio: c2.folio, total: c2.total, pagadoAntes: antes, resta: saldo(c2), tipo: c2.pagos[c2.pagos.length - 1].tipo } } : {}), ...extra });
       setVentaId(out.saleId); setMetodoPagado(method); setFactura(null);
@@ -76,8 +82,8 @@ export default function SaleScreen({ route, navigation }: any) {
     setRules(out.messages);
     if (!out.allowed) { setMsg('No se registró: revisa el aviso.'); buzz('error'); speak('No se registró. Revisa el aviso.'); return false; }
     if (status === 'pagada') {
-      setMsg(`✔︎ ${term?.sale ?? 'Venta'} registrada: ${money(amount)} · ${PAYMENT_LABEL[method]}`); buzz('ok');
-      speak(`${term?.sale ?? 'Venta'} registrada por ${moneyA11y(amount)}, ${PAYMENT_LABEL[method]}.`);
+      setMsg(`✔︎ ${term?.sale ?? 'Venta'} registrada: ${money(amount)} · ${etiquetaPago(method, sim)}`); buzz('ok');
+      speak(`${term?.sale ?? 'Venta'} registrada por ${moneyA11y(amount)}, ${etiquetaPago(method, sim)}.`);
       if (!modoCot) setLineas([{ id: uid(), desc: '', qty: '1', price: '' }]);
     }
     return true;
@@ -92,9 +98,9 @@ export default function SaleScreen({ route, navigation }: any) {
   async function failDigital(method: PaymentMethod, reason: string) {
     clearInterval(poll.current);
     await st.openContingency(reason);
-    await st.registerSale({ concept: conceptR || 'Cobro fallido', amount: Math.max(amount, 0.01), method, status: 'fallida', isSimulated: method !== 'tarjeta', reference: mp?.reference ?? null,
+    await st.registerSale({ concept: conceptR || 'Cobro fallido', amount: Math.max(amount, 0.01), method, status: 'fallida', isSimulated: method !== 'tarjeta', reference: mp?.reference ?? pey?.id ?? null,
       cotizacionId: modoCot ? cotId : undefined }); // fallido: no toca la cotización; solo cuida que la bitácora lleve el folio
-    setMp(null); setCodi(null);
+    setMp(null); setCodi(null); setPey(null);
     setMsg(`El pago digital falló (${reason}). Puedes cobrar en efectivo por contingencia: queda registrado para conciliar.`);
     buzz('warn'); speak('El pago digital falló. Puedes cobrar en efectivo por contingencia.');
   }
@@ -115,6 +121,43 @@ export default function SaleScreen({ route, navigation }: any) {
       }, 3000);
     } catch (e: any) { await failDigital('tarjeta', e?.message ?? 'sin conexión'); }
     finally { setBusy(false); }
+  }
+
+  // CoDi REAL con Pey: la Mac crea el QR en Pey (Banxico) → el cliente paga desde su banco → la app consulta cada 3 s
+  // (sin webhook: la Mac no tiene URL pública) → PAID: venta en la bitácora + pedido «listo_para_entregar» + voz.
+  async function startPey() {
+    setBusy(true); setMsg(null); setPeyState(null); setTicket(null); pagandoPey.current = false;
+    try {
+      const r = await peyCreate((conceptR || 'Venta').slice(0, 40), amount);
+      setPey(r);
+      speak(`Cobro CoDi por ${moneyA11y(amount)}. Que tu cliente escanee el código con la app de su banco.`);
+      clearInterval(poll.current);
+      poll.current = setInterval(async () => {
+        if (pagandoPey.current) return;
+        try {
+          const s = await peyStatus(r.id);
+          setPeyState(s);
+          if (s.status === 'PAID') { pagandoPey.current = true; clearInterval(poll.current); await peyPagado(r); }
+        } catch {}
+      }, 3000);
+    } catch (e: any) { await failDigital('codi', e?.message ?? 'sin conexión con Pey'); }
+    finally { setBusy(false); }
+  }
+  async function peyPagado(r: PeyQR) {
+    const concepto = conceptR || 'Venta';
+    const ok = await done('codi', 'pagada', false, r.id, { metodo: 'CoDi (Pey)', estatus: 'PAGADO (CoDi real)' });
+    setPey(null);
+    if (!ok) return;
+    // Pedido → listo para entregar: actualiza la entrega de la que vino el cobro, o crea una para recoger en el negocio.
+    const deliveryId: string | undefined = preset.deliveryId;
+    let pedido = deliveryId && useStore.getState().deliveries.some((d) => d.id === deliveryId) ? deliveryId : undefined;
+    if (!pedido) pedido = (await st.addDelivery({ client: comprador.trim() || 'Cliente de mostrador', phone: '', address: 'Recoge en el negocio',
+      concept: concepto, amount, fee: 0 })).id;
+    await st.setDeliveryStatus(pedido, ESTADO_AL_PAGAR);
+    await st.log('pedido_listo', { pedido, cobro_pey: r.id, num_ref: r.numRef, concepto, monto: amount.toFixed(2), estado: ESTADO_AL_PAGAR, metodo: 'codi_pey' });
+    setMsg(`✔︎ Pagado por CoDi (Pey): ${money(amount)}. Pedido listo para entregar.`);
+    const frase = await fraseConfirmacionPago(st.profile, { concept: concepto, amount }).catch(() => null);
+    speak(frase?.texto ?? 'Pagado. Pedido listo para entregar.', true);
   }
 
   // CoDi SIMULADO local (no depende de la Mac): QR → el cliente "paga" → liquidado con clave de rastreo → ticket PDF
@@ -208,7 +251,24 @@ export default function SaleScreen({ route, navigation }: any) {
       </Card>
       )}
 
-      {mp ? (
+      {pey ? (
+        <Card style={{ alignItems: 'center' }}>
+          <H style={{ textAlign: 'center' }}>Cobro CoDi</H>
+          <View style={{ backgroundColor: C.soft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 10 }}>
+            <Text style={{ color: C.ok, fontWeight: '800', fontSize: fs(12) }}>CoDi REAL · Pey · {pey.mode === 'produccion' ? 'DINERO REAL' : pey.mode}</Text>
+          </View>
+          <View accessible accessibilityRole="image" accessibilityLabel={`Código QR CoDi real por ${moneyA11y(amount)}`} style={{ padding: 12, backgroundColor: '#FFFFFF', borderRadius: 16 }}>
+            {pey.qrImage
+              ? <Image source={{ uri: pey.qrImage.startsWith('data:') ? pey.qrImage : `data:image/png;base64,${pey.qrImage}` }} style={{ width: 220, height: 220 }} resizeMode="contain" />
+              : <QRCode value={pey.qrString} size={220} />}
+          </View>
+          <Amount n={amount} size={28} />
+          <Small>Ref {pey.numRef} · id {pey.id}</Small>
+          <Row style={{ marginVertical: 8 }}><Icon name="clock" size={18} color={C.warn} /><Small color={C.warn} style={{ fontWeight: '700' }}>Estado: {peyState?.status === 'PAID' ? 'PAGADO' : 'PENDIENTE · esperando el pago del cliente'}</Small></Row>
+          <Small style={{ textAlign: 'center' }}>Tu cliente lo escanea con la app de su banco (CoDi). Revisamos el pago cada 3 segundos.</Small>
+          <Btn title="El cliente no pudo pagar" kind="bad" onPress={() => failDigital('codi', 'el cliente no pudo pagar con CoDi (Pey)')} style={{ alignSelf: 'stretch' }} />
+        </Card>
+      ) : mp ? (
         <Card style={{ alignItems: 'center' }}>
           <H style={{ textAlign: 'center' }}>Que tu cliente escanee con su celular</H>
           <View accessible accessibilityRole="image" accessibilityLabel={`Código QR de Mercado Pago por ${moneyA11y(amount)}`}><QRCode value={mp.pay_url} size={220} /></View>
@@ -241,8 +301,9 @@ export default function SaleScreen({ route, navigation }: any) {
           <H>Cómo te paga</H>
           {valid ? <Row style={{ justifyContent: 'space-between', marginBottom: 6 }}><P>Total a cobrar</P><Amount n={amount} size={24} /></Row> : <Small>{modoCot ? 'Este pago ya no se puede cobrar.' : 'Escribe qué cobras y el monto para elegir cómo te pagan.'}</Small>}
           <Btn title="Efectivo" icon="cash" disabled={!valid} onPress={() => confirmarYCobrar('Efectivo', () => done('efectivo', 'pagada', false, null))} />
+          <Btn title="CoDi con tu banco (Pey)" icon="qr" kind={usaCobroPey(st.profile) ? undefined : 'sec'} disabled={!valid} loading={busy} onPress={() => confirmarYCobrar('CoDi real (Pey)', startPey)} hint="Cobro real: tu cliente paga desde la app de su banco" />
           <Btn title="Celular a celular (Mercado Pago)" icon="qr" disabled={!valid} loading={busy} onPress={() => confirmarYCobrar('Mercado Pago (celular a celular)', startMP)} />
-          <Btn title="CoDi QR (simulado)" icon="qr" kind="sec" disabled={!valid} onPress={() => confirmarYCobrar('CoDi QR (simulado)', startCodi)} hint="Funciona sin internet: muestra un QR de prueba y genera ticket" />
+          <Btn title="CoDi QR (SIMULADO · respaldo)" icon="qr" kind="sec" disabled={!valid} onPress={() => confirmarYCobrar('CoDi QR (simulado)', startCodi)} hint="Solo por contingencia: funciona sin internet, muestra un QR de prueba y no mueve dinero" />
           <Btn title="Transferencia (ya la recibí)" kind="sec" disabled={!valid} onPress={() => confirmarYCobrar('Transferencia', () => done('transferencia', 'pagada', false, null))} />
           {contingency && <Btn title="Efectivo por contingencia" kind="sec" disabled={!valid} onPress={() => confirmarYCobrar('Efectivo por contingencia', () => done('efectivo_contingencia', 'pagada', false, contingency.id))} />}
           <Small>Antes de registrar te pedimos confirmar: una venta registrada ya no se puede modificar.</Small>

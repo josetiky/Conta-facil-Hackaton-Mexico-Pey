@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { ActionSheetIOS, Alert, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { snapshot, useStore } from '../store';
-import { DELIVERY_LABEL, money, PAYMENT_LABEL, PREDISENOS, type HomeCard } from '../types';
+import { DELIVERY_LABEL, etiquetaPago, money, PREDISENOS, type HomeCard } from '../types';
 import { configurar } from '../ai/configurador';
 import { Icon, type IconName } from '../icons';
 import { buzz, moneyA11y, speak } from '../a11y';
@@ -103,7 +103,7 @@ export function HomeScreen({ navigation }: any) {
   const low = st.products.filter((p) => p.stock <= 2);
   const rentasAct = (st.rentals ?? []).filter((r) => r.status === 'activa');
   const vencidas = rentasAct.filter((r) => r.returnDate && new Date(r.returnDate + 'T23:59:59') < now);
-  const porEntregar = (st.deliveries ?? []).filter((d) => d.status === 'pendiente' || d.status === 'en_camino');
+  const porEntregar = (st.deliveries ?? []).filter((d) => d.status === 'pendiente' || d.status === 'listo_para_entregar' || d.status === 'en_camino');
   const contingencia = st.incidents.find((i) => !i.end);
   // Impuestos estimados del mismo periodo (Ajustes → Impuestos) y cotizaciones que aún no se cobran.
   const imp = estimarImpuestos(st.sales, st.purchases, rangoPeriodo(per, now), st.impuestos);
@@ -142,7 +142,7 @@ export function HomeScreen({ navigation }: any) {
   type Mov = { id: string; date: string; icon: IconName; color: string; bg: string; title: string; sub: string; amount?: number; sign: string };
   const movs: Mov[] = [
     ...st.sales.map((x) => ({ id: 's' + x.id, date: x.date, icon: (x.status === 'pagada' ? 'up' : 'alert') as IconName, color: x.status === 'pagada' ? C.ok : C.bad, bg: x.status === 'pagada' ? C.okBg : C.badBg,
-      title: x.status === 'pagada' ? x.concept : `Cobro fallido · ${x.concept}`, sub: `${PAYMENT_LABEL[x.method]} · ${hora(x.date)}`, amount: x.amount, sign: x.status === 'pagada' ? '+' : '' })),
+      title: x.status === 'pagada' ? x.concept : `Cobro fallido · ${x.concept}`, sub: `${etiquetaPago(x.method, x.isSimulated)} · ${hora(x.date)}`, amount: x.amount, sign: x.status === 'pagada' ? '+' : '' })),
     ...st.purchases.map((x) => ({ id: 'p' + x.id, date: x.date, icon: 'down' as IconName, color: C.pri, bg: C.soft, title: `${t.purchase}: ${x.supplier || 'proveedor'}`, sub: `${x.items.length} renglones · ${hora(x.date)}`, amount: x.total, sign: '−' })),
     ...(st.rentals ?? []).map((x) => ({ id: 'r' + x.id, date: x.date, icon: 'key' as IconName, color: C.pri, bg: C.soft, title: `Renta: ${x.client}`, sub: `${x.status === 'activa' ? 'Regresa ' + x.returnDate : 'Devuelta'} · ${hora(x.date)}`, amount: x.amount, sign: '' })),
     ...(st.deliveries ?? []).map((x) => ({ id: 'd' + x.id, date: x.updatedAt ?? x.date, icon: 'truck' as IconName, color: C.pri, bg: C.soft, title: `Entrega: ${x.client}`, sub: `${DELIVERY_LABEL[x.status].replace(/^\S+\s/, '')} · ${hora(x.updatedAt ?? x.date)}`, amount: x.amount + x.fee, sign: '' })),
@@ -263,7 +263,7 @@ export function SalesScreen({ navigation }: any) {
       <View style={{ height: 10 }} />
       {list.length === 0 ? <Card><P color={C.sub}>Sin movimientos hoy.</P></Card> : list.map((s) => (
         <ListRow key={s.id} icon={s.status === 'pagada' ? 'up' : 'alert'} iconColor={s.status === 'pagada' ? C.ok : C.bad} iconBg={s.status === 'pagada' ? C.okBg : C.badBg}
-          title={s.concept} subtitle={`${PAYMENT_LABEL[s.method]} · ${s.status}${s.isSimulated ? ' · simulado/prueba' : ''} · ${hora(s.date)}`}
+          title={s.concept} subtitle={`${etiquetaPago(s.method, s.isSimulated)} · ${s.status}${s.isSimulated ? ' · simulado/prueba' : ''} · ${hora(s.date)}`}
           value={money(s.amount)} valueA11y={moneyA11y(s.amount)} valueColor={s.status === 'pagada' ? C.ok : C.bad} />
       ))}
     </Screen>
