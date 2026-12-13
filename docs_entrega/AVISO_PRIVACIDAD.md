@@ -1,6 +1,6 @@
 # Aviso de privacidad — QuickCoti
 
-Versión 2026-11-20 · Fundamento: Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP, DOF 20-03-2025, vigente desde el 21-03-2025): art. 15 (contenido del aviso), art. 7 (consentimiento; expreso para datos financieros o patrimoniales), art. 2 fr. VI (datos sensibles) y arts. 22–24 y 26 (derechos ARCO).
+Versión 2026-12-13 (agrega el cobro CoDi real con Pey) · Fundamento: Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP, DOF 20-03-2025, vigente desde el 21-03-2025): art. 15 (contenido del aviso), art. 7 (consentimiento; expreso para datos financieros o patrimoniales), art. 2 fr. VI (datos sensibles) y arts. 22–24 y 26 (derechos ARCO).
 
 > **Borrador para el prototipo del Hackathon Oaxaca 2027.** Completa los datos marcados con [ ] y revísalo con un abogado antes de usar QuickCoti con usuarios reales.
 
@@ -17,9 +17,18 @@ QuickCoti **no** recaba datos personales sensibles (art. 2, fr. VI).
 
 ## 3. Finalidades (art. 15, fr. III)
 1. Identificar a la persona titular del negocio dentro de la app.
-2. Indicar la cuenta CLABE de destino de los cobros. En el prototipo los cobros CoDi son **simulados**; el QR y el ticket muestran solo los últimos 4 dígitos.
+2. Indicar la cuenta CLABE de destino de los cobros del **CoDi simulado** (respaldo por contingencia); el QR y el ticket muestran solo los últimos 4 dígitos.
 
-No hay finalidades secundarias: los datos no se usan para publicidad ni para perfilar, y no se transfieren a terceros. Ambas finalidades requieren consentimiento; el de la CLABE es **expreso** (art. 7), y se otorga al activar "He leído y acepto el aviso de privacidad" antes de capturar los datos.
+### 3.1 Cobro CoDi real con Pey
+Para cobrar con CoDi real, QuickCoti usa el servicio de **Pey** (Koshi SA de CV), que genera el código QR CoDi ante Banxico y avisa si se pagó.
+- **Qué se envía a Pey:** solo el **monto**, el **concepto** del cobro (máximo 40 caracteres) y una referencia numérica aleatoria. El envío lo hace el servidor del negocio (la Mac), no el iPhone.
+- **Qué no se envía:** el nombre completo, la CURP ni la CLABE de la persona titular que guarda la app. La cuenta que recibe el dinero la registra el dueño directamente en el portal de Pey.
+- **Ojo con el concepto:** si el cobro viene de una entrega a domicilio, el concepto puede incluir el nombre del cliente (p. ej. "2 comidas a domicilio (Juan)"). [REVISAR: decidir si se quita el nombre del concepto antes de enviarlo a Pey o si se informa al cliente.]
+- **Los datos bancarios de quien paga** los maneja su banco y Pey; QuickCoti no los recibe. Del pago solo se guarda el estado (pendiente o pagado), el id del cobro, el monto y el concepto.
+- **La llave de acceso a Pey** (`PEY_API_KEY`) vive solo en el archivo `backend/.env` de la Mac del negocio; nunca está en la app, en el repositorio ni en la bitácora.
+- El tratamiento que hace Pey se rige por su propio aviso de privacidad. [REVISAR con un abogado si el envío del concepto a Pey es una remisión o una transferencia en términos de la LFPDPPP.]
+
+No hay finalidades secundarias: los datos no se usan para publicidad ni para perfilar. Los datos de la persona titular no se transfieren a terceros; el cobro con Pey se describe en el punto 3.1. Ambas finalidades requieren consentimiento; el de la CLABE es **expreso** (art. 7), y se otorga al activar "He leído y acepto el aviso de privacidad" antes de capturar los datos.
 
 ## 4. Cómo se protegen los datos
 - Se guardan cifrados en el llavero (Keychain) del iPhone con la opción "solo cuando el dispositivo está desbloqueado y solo en este dispositivo" (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`): no se sincronizan con iCloud ni pasan a otro teléfono.
@@ -28,7 +37,7 @@ No hay finalidades secundarias: los datos no se usan para publicidad ni para per
 - Si la app se desinstala y se vuelve a instalar, se borran los datos que hubieran quedado en el llavero.
 
 ## 5. Opciones para limitar el uso o la divulgación (art. 15, fr. IV)
-Los datos no se comparten. La persona titular puede borrarlos en cualquier momento en **Ajustes → Mis datos → Borrar mis datos**.
+Los datos de la persona titular no se comparten (ver 3.1 para lo que recibe Pey en un cobro CoDi real). La persona titular puede borrarlos en cualquier momento en **Ajustes → Mis datos → Borrar mis datos**.
 
 ## 6. Derechos ARCO y revocación del consentimiento (art. 15, fr. V; arts. 7, 22–24 y 26)
 | Derecho | Cómo se ejerce en la app |

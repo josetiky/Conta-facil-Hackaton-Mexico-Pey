@@ -9,6 +9,11 @@
 **Hackathon Oaxaca 2027 · Economía Digital** (19–20 de noviembre de 2026) ·
 Entrenamiento en GPU NVIDIA · React Native (Expo) + QVAC
 
+**Hackatón México de Pey · camino "Negocios que cobran y entregan"** (entrega: 15 de
+diciembre de 2026): cobro **CoDi real** con la API de Pey → la venta queda en la bitácora
+SHA-256 → el pedido pasa a **"Listo para entregar"** → Hermes lo anuncia en voz alta en el
+iPhone. Ver [Cobro CoDi real con Pey](#-cobro-codi-real-con-pey).
+
 ---
 
 ## 📋 Índice
@@ -19,13 +24,14 @@ Entrenamiento en GPU NVIDIA · React Native (Expo) + QVAC
 4. [IA sin internet con QVAC (local y P2P)](#-ia-sin-internet-con-qvac-local-y-p2p)
 5. [Integridad: hashes, contrato inteligente y Solana](#-integridad-hashes-contrato-inteligente-y-solana)
 6. [Uso exclusivo para negocios lícitos](#-uso-exclusivo-para-negocios-lícitos)
-7. [Arquitectura: qué corre dónde](#-arquitectura-qué-corre-dónde)
-8. [Entrenamiento en NVIDIA y evidencias](#-entrenamiento-en-nvidia-y-evidencias)
-9. [Instalación](#-instalación)
-10. [Pruebas](#-pruebas)
-11. [Estado actual y limitaciones](#-estado-actual-y-limitaciones)
-12. [Estructura del repositorio](#-estructura-del-repositorio)
-13. [Créditos](#-créditos)
+7. [Cobro CoDi real con Pey](#-cobro-codi-real-con-pey)
+8. [Arquitectura: qué corre dónde](#-arquitectura-qué-corre-dónde)
+9. [Entrenamiento en NVIDIA y evidencias](#-entrenamiento-en-nvidia-y-evidencias)
+10. [Instalación](#-instalación)
+11. [Pruebas](#-pruebas)
+12. [Estado actual y limitaciones](#-estado-actual-y-limitaciones)
+13. [Estructura del repositorio](#-estructura-del-repositorio)
+14. [Créditos](#-créditos)
 
 ---
 
@@ -260,6 +266,47 @@ Hoy esto se sostiene en el diseño de la app:
 
 ---
 
+## 💸 Cobro CoDi real con Pey
+
+Para el camino **"Negocios que cobran y entregan"** del Hackatón México de Pey, el cobro
+CoDi dejó de ser simulado: la app cobra **dinero real** con la [API de Pey](https://docs.pey.mx).
+
+```
+iPhone (SaleScreen)            Mac (backend FastAPI)                 Pey / Banxico
+ "CoDi con tu banco (Pey)" ──▶ POST /api/v1/payments/pey/create ──▶ POST /codi/qr
+          ◀── QR CoDi (PNG) ◀──  id, qrString, qrImage          ◀── 201
+ el cliente escanea con la app de SU banco y paga
+ cada 3 s ───────────────────▶ GET /api/v1/payments/pey/status/{id} ─▶ GET /transaction/codi/qr/{id}
+          ◀── PAID ◀──────────  status PENDING | PAID
+ PAID → venta en la bitácora SHA-256 → pedido «listo_para_entregar» → Hermes: "Pagado. Pedido listo para entregar."
+```
+
+- **La llave `PEY_API_KEY` vive solo en `backend/.env` de la Mac** (ignorado por git). Nunca
+  está en la app, en el repositorio ni en la bitácora.
+- **Consulta periódica en vez de webhook:** el backend corre en la Mac, sin URL pública.
+- **Pey no tiene sandbox:** se prueba en producción con **$0.01 MXN**.
+- Al pagarse, si el cobro venía de una entrega, esa entrega pasa a "📦 Listo para
+  entregar"; si no, se crea un pedido "Recoge en el negocio" con ese estado. La bitácora
+  guarda `venta` y `pedido_listo` (id del cobro de Pey, referencia numérica, concepto y monto).
+- **El CoDi simulado se queda solo como respaldo por contingencia** y está etiquetado
+  "SIMULADO · NO ES UN QR CoDi VÁLIDO" en la pantalla, el QR y el ticket.
+
+Código: [`backend/payments_pey.py`](backend/payments_pey.py) ·
+[`app-rn/src/payments.ts`](app-rn/src/payments.ts) ·
+[`app-rn/src/screens/SaleScreen.tsx`](app-rn/src/screens/SaleScreen.tsx) ·
+[`app-rn/src/ai/pey.ts`](app-rn/src/ai/pey.ts).
+
+**Cómo probarlo:** crea `backend/.env` con `PEY_API_KEY=…` (tu llave del portal de Pey,
+vinculada a una cuenta de pago CoDi activa), abre `backend/iniciar_pagos.command` y en la
+app cobra con "CoDi con tu banco (Pey)". Con `curl`:
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/payments/pey/create -H 'Content-Type: application/json' -d '{"concept":"Prueba","amount":0.01}'
+curl -s http://localhost:8000/api/v1/payments/pey/status/<id>
+```
+
+---
+
 ## 🏗️ Arquitectura: qué corre dónde
 
 | Componente | Dónde corre | Entrenado por el equipo | Estado |
@@ -271,7 +318,8 @@ Hoy esto se sostiene en el diseño de la app:
 | Motor de reglas + bitácora SHA-256 | iPhone | — (reglas verificables) | ✅ |
 | Impuestos estimados (IVA, ISR RESICO) | iPhone | — | ✅ |
 | Mercado Pago (cobro celular a celular) | Mac (guarda el token) → API de Mercado Pago | — | ✅ sandbox |
-| CoDi | Mac | — | ⚠️ simulado |
+| CoDi real con Pey | Mac (guarda `PEY_API_KEY`) → API de Pey → Banxico | — | ✅ producción ($0.01 para pruebas) |
+| CoDi simulado (respaldo por contingencia) | iPhone | — | ⚠️ simulado, etiquetado |
 | Anclaje en Solana | iPhone → Solana | — | 🧪 en desarrollo |
 
 **Stack:** React Native + Expo SDK 58 · TypeScript · QVAC SDK · onnxruntime ·
@@ -342,10 +390,10 @@ npm run test:rules          # motor de reglas legales
 npm run test:impuestos      # IVA e ISR RESICO
 npm run test:venta          # flujo de venta
 # también: test:tema test:estadisticas test:periodo test:cotizacion
-#          test:factura test:documentos test:limpiar test:titular
+#          test:factura test:documentos test:limpiar test:titular test:pey
 ```
 
-**255 casos en 12 suites**, todos pasan (verificado el 29 de noviembre de 2026).
+**271 casos en 13 suites**, todos pasan (verificado el 13 de diciembre de 2026).
 
 ---
 
@@ -353,8 +401,12 @@ npm run test:venta          # flujo de venta
 
 Somos transparentes con lo que es real y lo que no:
 
-- **CoDi está simulado.** El QR y el ticket muestran solo los últimos 4 dígitos de
-  la CLABE.
+- **CoDi real con Pey** cobra dinero real; se prueba con $0.01 MXN porque Pey no tiene
+  sandbox. Necesita que la llave tenga vinculada una cuenta de pago CoDi activa (registrar
+  una CLABE con Banxico tarda hasta 5 días hábiles) y que la Mac con el backend esté en la
+  misma red que el iPhone.
+- **El CoDi simulado** se conserva solo como respaldo por contingencia: su QR no es
+  válido y no mueve dinero. El QR y el ticket muestran solo los últimos 4 dígitos de la CLABE.
 - **Mercado Pago corre en modo de prueba (sandbox)**, con tarjetas de prueba.
 - **Los impuestos son estimaciones** para orientar al dueño; no son una
   declaración ni sustituyen al contador. La tabla del RESICO debe actualizarse en
@@ -382,12 +434,12 @@ QuickCoti-OS-Hackathon2027/
 │       ├── ledger.ts         ← Bitácora encadenada SHA-256
 │       ├── impuestos.ts      ← IVA e ISR RESICO estimados
 │       └── *.selftest.ts     ← Pruebas
-├── backend/                  ← FastAPI opcional: pagos Mercado Pago, RAG de la ley
+├── backend/                  ← FastAPI: CoDi real con Pey, Mercado Pago, RAG de la ley
 ├── training/
 │   ├── llm/                  ← Dataset, LoRA (PEFT y QVAC), evaluación, exportación GGUF
 │   └── vision/               ← Dataset y entrenamiento del detector YOLO
 ├── models/SHA256SUMS.txt     ← Huellas de los modelos entregados
-├── docs_entrega/             ← Accesibilidad/HCI y aviso de privacidad
+├── docs_entrega/             ← Accesibilidad/HCI, aviso de privacidad, guion del video y texto de entrega
 ├── lab_v2/                   ← Segundo ajuste de Hermes (rentas y entregas)
 └── README_EVENTO.md          ← Comandos del evento en orden
 ```
@@ -404,6 +456,6 @@ QuickCoti-OS-Hackathon2027/
 
 **Tecnologías de terceros:** [QVAC (Tether)](https://docs.qvac.tether.io/) ·
 [Qwen3](https://huggingface.co/Qwen) · EasyOCR · Ultralytics YOLO · ONNX Runtime ·
-Expo / React Native · Mercado Pago. Datasets de tickets: CORD-v2 y SROIE.
+Expo / React Native · [Pey](https://pey.mx) (CoDi) · Mercado Pago. Datasets de tickets: CORD-v2 y SROIE.
 
 *Hecho en Oaxaca, para los negocios de Oaxaca y de México.*
