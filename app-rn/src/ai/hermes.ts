@@ -81,16 +81,24 @@ export async function interview(history: ChatTurn[]) {
 // ─────────── Estructurar texto OCR ───────────
 const LINE = /^\s*(\d+(?:[.,]\d+)?)\s*(?:x|pz|pzs|pza|cj|caja|cajas|paq)?\.?\s+(.+?)\s+\$?\s*(\d+(?:[.,]\d{1,2})?)\s*$/i;
 const num = (s: string) => parseFloat(s.replace(',', '.').replace(/[oO]/g, '0'));
+/** «$54 . 00» → «$54.00» (el OCR mete espacios alrededor del punto decimal). */
+export const juntaDecimales = (t: string) => t.replace(/(\d)\s*([.,])\s*(\d{2})\b/g, '$1.$3');
 
 function mockStructure(z: Record<string, string[]>) {
   const items: any[] = [], missing: string[] = [];
   for (const line of z.renglon ?? []) {
-    const m = line.replace('$', ' $').trim().match(LINE);
+    const m = juntaDecimales(line).replace('$', ' $').trim().match(LINE);
     if (m) { const q = num(m[1]), a = num(m[3]); items.push({ name: m[2], qty: q, unit_cost: q ? Math.round((a / q) * 100) / 100 : a, confidence: 0.55 }); }
     else missing.push(`renglón ilegible: «${line}»`);
   }
   let total: number | null = null;
-  for (const t of z.total ?? []) { const ns = t.match(/\d+(?:[.,]\d{1,2})?/g); if (ns) total = num(ns[ns.length - 1]); }
+  for (const t of z.total ?? []) { const ns = juntaDecimales(t).match(/\d+(?:[.,]\d{1,2})?/g); if (ns) total = num(ns[ns.length - 1]); }
+  // El OCR suele leer el «$» como 8, 5 o S («$287.50» → «8287.50»). Si quitando ese primer dígito cuadra con los renglones, es eso.
+  const sumaR = Math.round(items.reduce((a, i) => a + i.qty * i.unit_cost, 0) * 100) / 100;
+  if (total != null && items.length && Math.abs(sumaR - total) > Math.max(1, 0.02 * total)) {
+    const sinSigno = parseFloat(String(total).replace(/^[85]/, ''));
+    if (Number.isFinite(sinSigno) && Math.abs(sumaR - sinSigno) <= Math.max(1, 0.02 * sinSigno)) total = sinSigno;
+  }
   if (total == null) missing.push('total');
   const sup = z.proveedor?.[0] ?? null;
   if (!sup) missing.push('proveedor');
@@ -110,9 +118,10 @@ export async function structure(zones: Record<string, string[]>, docType: string
   let model = r.model;
   // ── Validación cruzada IA ⇄ reglas (la IA no puede inventar números que no están en la foto) ──
   const rx = mockStructure(zones);
-  const texto = Object.values(zones).flat().join(' ').replace(/,(?=\d{3})/g, '');
+  const texto = juntaDecimales(Object.values(zones).flat().join(' ')).replace(/,(?=\d{3})/g, '');
   const aparece = (n: number) => [n.toFixed(2), n.toFixed(0), n.toFixed(1)].some((x) => texto.includes(x));
-  if (total != null && !aparece(total) && rx.total != null) total = rx.total;        // total inventado → el que sí se leyó
+  let totalInventado = false;
+  if (total != null && !aparece(total)) { totalInventado = rx.total == null; total = rx.total; } // total inventado → el que sí se leyó (o ninguno)
   if (total == null && rx.total != null) total = rx.total;
   // quitar duplicados y prefijos basura que el modelo pega a todos los renglones
   const vistos = new Set<string>();
@@ -130,7 +139,11 @@ export async function structure(zones: Record<string, string[]>, docType: string
   }
   const sum = Math.round(items.reduce((a, i) => a + i.qty * i.unit_cost, 0) * 100) / 100;
   const matches = total != null && Math.abs(sum - total) <= Math.max(1, 0.02 * total);
-  const missing: string[] = limpio.missing;
+  // Faltantes: solo campos que de verdad faltan (el modelo base a veces lista montos sueltos que sí leyó).
+  // y a veces copia renglones que sí leyó (p. ej. «IOIAL 8287 . 50»): si el texto está en lo leído, no falta.
+  const leido = Object.values(zones).flat().map((t) => t.toLowerCase());
+  const missing: string[] = limpio.missing.filter((m) => !/^\s*\$?\s*[\d.,\s]+$/.test(m) && !leido.includes(m.trim().toLowerCase()));
+  if (total == null && !missing.includes('total')) missing.push(totalInventado ? 'total (la IA dio uno que no está en la foto)' : 'total');
   const low = items.some((i) => i.confidence < 0.6);
   const status = !items.length && total == null ? 'unreadable' : matches && !missing.length && !low ? 'ok' : 'needs_review';
   return { status, supplier: limpio.supplier, date: limpio.date, items, total,

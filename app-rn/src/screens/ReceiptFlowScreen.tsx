@@ -77,7 +77,11 @@ export default function ReceiptFlowScreen({ navigation, route, manual }: any) {
       // Lectura híbrida: OCR de la foto completa → renglones → zona según nuestro detector (o reglas si no hay caja)
       let zones: Record<string, string[]> = {};
       let ocrTarde = false; // la 1.ª vez QVAC baja el OCR: se espera hasta 4 min; si no, no nos quedamos girando
-      try { zones = zonificar(toLines(await conLimite(ocrBlocks(im.uri), 240000, 'OCR_TARDE'), im.width, im.height), d.boxes); }
+      try {
+        const lineas = toLines(await conLimite(ocrBlocks(im.uri), 240000, 'OCR_TARDE'), im.width, im.height);
+        if (__DEV__) console.log('OCR renglones', JSON.stringify(lineas.map((l) => l.text)));
+        zones = zonificar(lineas, d.boxes);
+      }
       catch (e: any) { ocrTarde = e?.message === 'OCR_TARDE'; console.warn('OCR completo falló, uso OCR por zona', e); }
       if (ocrTarde) return setPhase({ k: 'error', msg: 'El lector de texto (QVAC) tardó demasiado; quizá sigue bajando su modelo. Intenta en un momento o captura a mano.' });
       if (!zones.renglon?.length) { // respaldo: OCR solo dentro de las cajas (como antes), separando renglones

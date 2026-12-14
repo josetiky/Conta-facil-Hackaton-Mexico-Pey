@@ -28,17 +28,26 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="raw/cord")
     ap.add_argument("--max", type=int, default=1000)
+    ap.add_argument("--parquet", nargs="*", default=None,
+                    help="Archivos .parquet de CORD ya descargados (si la red es lenta, se entrena con lo que haya).")
     a = ap.parse_args()
     out = Path(a.out)
     (out / "images").mkdir(parents=True, exist_ok=True)
     (out / "labels").mkdir(parents=True, exist_ok=True)
     n = 0
-    for split in ("train", "validation", "test"):
-        for i, ex in enumerate(load_dataset("naver-clova-ix/cord-v2", split=split)):
+    fuentes = ([(Path(f).stem.split("-")[0], load_dataset("parquet", data_files=f, split="train")) for f in a.parquet]
+               if a.parquet else [(s, load_dataset("naver-clova-ix/cord-v2", split=s)) for s in ("train", "validation", "test")])
+    for split, ds in fuentes:
+        for i, ex in enumerate(ds):
             if n >= a.max:
                 break
             gt = json.loads(ex["ground_truth"])
-            img = ex["image"].convert("RGB")
+            im = ex["image"]
+            if isinstance(im, dict):  # parquet leído directo: {"bytes": ..., "path": ...}
+                import io
+                from PIL import Image
+                im = Image.open(io.BytesIO(im["bytes"]))
+            img = im.convert("RGB")
             W, H = img.size
             rows, totals, allw = defaultdict(list), [], []
             for line in gt.get("valid_line", []):

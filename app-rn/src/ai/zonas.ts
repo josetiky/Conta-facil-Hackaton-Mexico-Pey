@@ -49,7 +49,9 @@ export function toLines(blocks: any[], W: number, H: number): OcrLine[] {
 }
 
 const RUIDO = /\b(rfc|r\.f\.c|regimen|r[ée]gimen|c\.?\s?p\.?\s?\d|folio|ticket|www|http|gracias|tel[ée]?f?|cambio|change|pago|efectivo|tarjeta|iva|i\.v\.a|cajer|mesero|atendi|check|factur|privacidad|aviso|eval[uú]a|consulta|sucursal|domicilio fiscal|no\.? de|pedido|orden)\b/i;
-const MONTO = /\$?\s?\d{1,3}(?:[,.]\d{3})*[.,]\d{2}\b|\$\s?\d+/;
+const MONTO = /\$?\s?\d{1,3}(?:[,.]\d{3})*\s?[.,]\s?\d{2}\b|\$\s?\d+/;
+// El OCR lee «TOTAL» como «IOIAL», «T0TAL»…: se acepta la palabra con esas confusiones típicas.
+export const TOTAL = /\b(total|[t1il][o0][t1il][a4][l1i])\b/i;
 const FECHA = /\b\d{1,2}[\/\-. ](\d{1,2}|ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic|jan|apr|aug|dec)[a-z]*[\/\-.' ]\s?\d{2,4}\b/i;
 
 /** Asigna cada renglón a una zona: primero por la caja del detector que lo contiene; si ninguna, por reglas. */
@@ -63,7 +65,7 @@ export function zonificar(lines: OcrLine[], boxes: Box[]): Record<string, string
     const caja = campos.filter((b) => dentro(l, b)).sort((a, b) => b.confidence - a.confidence)[0];
     let zona: string | null = null;
     if (/\bsub\s*-?\s*total\b/i.test(t)) { subtotal = t; return; }
-    if (/\btotal\b/i.test(t) && MONTO.test(t)) zona = 'total';
+    if (TOTAL.test(t) && MONTO.test(t)) zona = 'total';
     else if (FECHA.test(t) && !z.fecha.length) zona = 'fecha';
     else if (caja && caja.label !== 'renglon' && caja.confidence >= 0.35) zona = caja.label === 'folio' ? null : caja.label;
     else if (MONTO.test(t) && /[a-záéíóúñ]{3,}/i.test(t) && !RUIDO.test(t)) zona = 'renglon';
