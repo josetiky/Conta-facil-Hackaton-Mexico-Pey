@@ -1,3 +1,6 @@
 ec256e5ba0fdbca3a2c8415a3d950c9598f60cc47f08db2af5f4e4536365ae0f  ../../models/quickcoti-lora-v2.gguf
 4c607650a76fa734ebbe30d193dc5d0eaf987fe6f9ee1e1956b203cbdd4bd6fd  ../../models/quickcoti-lora.gguf
 c04d6acf3a0730b3ae7ad456948ca2a25accef3217883c3ac2e84cc9260db127  ../../models/quickcoti-merged-q8_0.gguf
+dd1c7a436e9175904e63683e939635892f45c8c6377d5e14e87cf8b175e10768  ../../models/latin_g2.gguf
+74501993caf4581ce09b280f49a1b3d249c0f5a78496e047718b398457a875aa  ../../models/craft_mlt_25k.gguf
+c876f159707a4e4f70e045106c69db15bfc935a4981706fd4f65c6e7ea1e81c5  ../../models/Qwen3-1.7B-Q4_0.gguf

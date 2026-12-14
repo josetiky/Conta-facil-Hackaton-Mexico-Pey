@@ -2,8 +2,9 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { Asset } from 'expo-asset';
 import { detect } from '../ai/vision';
-import { ocrBlocks, ocrText, qvacState } from '../ai/qvac';
+import { conLimite, ocrBlocks, ocrText, qvacState } from '../ai/qvac';
 import { toLines, zonificar } from '../ai/zonas';
 import { structure } from '../ai/hermes';
 import { brightness, crop, normalize, type Img } from '../ai/image';
@@ -54,6 +55,13 @@ export default function ReceiptFlowScreen({ navigation, route, manual }: any) {
     process(r.assets[0].uri);
   }
 
+  // Ticket de ejemplo incluido en la app (para probar en el simulador o en la demo sin papel a la mano).
+  async function ejemplo() {
+    const a = Asset.fromModule(require('../../assets/ticket_ejemplo.jpg'));
+    await a.downloadAsync();
+    process(a.localUri ?? a.uri);
+  }
+
   async function process(uri: string) {
     setT0(Date.now());
     try {
@@ -68,7 +76,10 @@ export default function ReceiptFlowScreen({ navigation, route, manual }: any) {
       setPhase({ k: 'work', msg: d.doc_type === 'manuscrito' ? 'Leyendo letra a mano… (OCR QVAC)' : 'Leyendo el ticket… (OCR QVAC)' });
       // Lectura híbrida: OCR de la foto completa → renglones → zona según nuestro detector (o reglas si no hay caja)
       let zones: Record<string, string[]> = {};
-      try { zones = zonificar(toLines(await ocrBlocks(im.uri), im.width, im.height), d.boxes); } catch (e) { console.warn('OCR completo falló, uso OCR por zona', e); }
+      let ocrTarde = false; // la 1.ª vez QVAC baja el OCR: se espera hasta 4 min; si no, no nos quedamos girando
+      try { zones = zonificar(toLines(await conLimite(ocrBlocks(im.uri), 240000, 'OCR_TARDE'), im.width, im.height), d.boxes); }
+      catch (e: any) { ocrTarde = e?.message === 'OCR_TARDE'; console.warn('OCR completo falló, uso OCR por zona', e); }
+      if (ocrTarde) return setPhase({ k: 'error', msg: 'El lector de texto (QVAC) tardó demasiado; quizá sigue bajando su modelo. Intenta en un momento o captura a mano.' });
       if (!zones.renglon?.length) { // respaldo: OCR solo dentro de las cajas (como antes), separando renglones
         // (sin recortes diminutos: el OCR nativo no los necesita y le pueden fallar)
         const fields = d.boxes.filter((b) => !b.label.startsWith('nota_') && b.bbox[2] * im.width >= 24 && b.bbox[3] * im.height >= 12).sort((a, b) => a.bbox[1] - b.bbox[1]);
@@ -122,6 +133,7 @@ export default function ReceiptFlowScreen({ navigation, route, manual }: any) {
         <Btn title="Tomar foto" icon="camera" onPress={() => pick(true)} hint="Abre la cámara" />
         <Btn title="Elegir de la galería" icon="image" kind="sec" onPress={() => pick(false)} />
         <Btn title="Capturar a mano, sin foto" icon="pen" kind="sec" onPress={() => { setItems([{ id: uid(), name: '', qty: 1, unit_cost: 0, confidence: 1 }]); setPhase({ k: 'review' }); }} />
+        <Btn title="Probar con ticket de ejemplo" icon="image" kind="sec" onPress={ejemplo} hint="Lee un ticket de muestra incluido en la app" />
       </View>
     </Center>
   );

@@ -1,5 +1,5 @@
 // Hermes: entrevista, estructura de notas y asistente. Corre con QVAC en el iPhone; si QVAC no está, usa reglas (MOCK) y lo dice.
-import { chat, loadLLM, qvacState } from './qvac';
+import { chat, conLimite, loadLLM, qvacState } from './qvac';
 import { INTERVIEW_SYSTEM, INTERVIEW_SYSTEM_V2, STRUCTURE_SYSTEM, ASSISTANT_SYSTEM } from './prompts';
 import KB from './knowledge_base_ley.json';
 import { limpiarSalidaIA } from './limpiar';
@@ -99,7 +99,8 @@ function mockStructure(z: Record<string, string[]>) {
 
 export async function structure(zones: Record<string, string[]>, docType: string, known: string[]): Promise<Structured> {
   const r = await withFallback<any>(
-    () => chatJSON(STRUCTURE_SYSTEM, [{ role: 'user', content: JSON.stringify({ tipo_documento: docType, zonas_ocr: zones, productos_conocidos: known.slice(0, 60) }) }]),
+    // Tope de 3 min: si Hermes no termina (primera carga del modelo, simulador lento), las reglas leen el ticket y se dice.
+    () => conLimite(chatJSON(STRUCTURE_SYSTEM, [{ role: 'user', content: JSON.stringify({ tipo_documento: docType, zonas_ocr: zones, productos_conocidos: known.slice(0, 60) }) }]), 180000, 'Hermes tardó más de 3 minutos'),
     () => mockStructure(zones));
   const o = r.v && typeof r.v === 'object' ? r.v : {};
   const limpio = limpiarSalidaIA(o); // proveedor, fecha y faltantes siempre como textos (si no, la pantalla de revisión truena)

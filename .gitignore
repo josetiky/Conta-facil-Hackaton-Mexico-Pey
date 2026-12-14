@@ -45,3 +45,4 @@ respaldo_*/
 # --- Binarios nativos de QVAC (los regenera npm install / pod install / expo prebuild) ---
 app-rn/ios/QvacBareKit/Frameworks/
 app-rn/android/qvac-bare-kit/src/main/addons/
+training/vision/raw/
