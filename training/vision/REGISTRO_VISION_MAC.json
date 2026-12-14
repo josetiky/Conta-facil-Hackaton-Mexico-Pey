@@ -1,5 +1,5 @@
 {
-  "inicio": "2026-12-13T22:20:45",
+  "inicio": "2026-12-14T12:18:40",
   "host": "Zobeidas-MacBook-Pro.local",
   "equipo": "arm64",
   "dispositivo": "mps",
@@ -8,28 +8,28 @@
   "parametros": {
     "data": "dataset/data.yaml",
     "base": "yolo11n.pt",
-    "epochs": 40,
+    "epochs": 60,
     "imgsz": 960,
     "batch": 8,
-    "name": "mac_m4"
+    "name": "mac_m4_800"
   },
-  "duracion_entrenamiento_min": 6.1,
+  "duracion_entrenamiento_min": 19.3,
   "test": {
-    "mAP50": 0.7652,
-    "mAP50_95": 0.4651,
-    "precision": 0.7223,
-    "recall": 0.7222,
+    "mAP50": 0.9535,
+    "mAP50_95": 0.6949,
+    "precision": 0.9273,
+    "recall": 0.9096,
     "mAP50_por_clase": {
-      "renglon": 0.6619,
-      "total": 0.6351,
-      "nota_impresa": 0.9987
+      "renglon": 0.9265,
+      "total": 0.9342,
+      "nota_impresa": 1.0
     }
   },
   "exportes": {
     "onnx": "/Users/tiki/Desktop/pey/models/quickcoti_vision.onnx",
-    "onnx_sha256": "e8231f50765568518a9cc2914afad4487ae135901cbd6ca85115627dadbb0d6b",
+    "onnx_sha256": "56d9d2cdb40c538e8ca67056e29754c7c7c0a4aa9061d99d07712ee437c7f8ed",
     "onnx_mb": 10.9,
-    "pesos": "/Users/tiki/Desktop/pey/training/vision/runs/detect/runs/quickcoti/mac_m4/weights/best.pt"
+    "pesos": "/Users/tiki/Desktop/pey/training/vision/runs/detect/runs/quickcoti/mac_m4_800/weights/best.pt"
   },
-  "fin": "2026-12-13T22:49:42"
+  "fin": "2026-12-14T12:38:00"
 }

@@ -141,8 +141,9 @@ export async function structure(zones: Record<string, string[]>, docType: string
   const matches = total != null && Math.abs(sum - total) <= Math.max(1, 0.02 * total);
   // Faltantes: solo campos que de verdad faltan (el modelo base a veces lista montos sueltos que sí leyó).
   // y a veces copia renglones que sí leyó (p. ej. «IOIAL 8287 . 50»): si el texto está en lo leído, no falta.
-  const leido = Object.values(zones).flat().map((t) => t.toLowerCase());
-  const missing: string[] = limpio.missing.filter((m) => !/^\s*\$?\s*[\d.,\s]+$/.test(m) && !leido.includes(m.trim().toLowerCase()));
+  const compacto = (t: string) => t.toLowerCase().replace(/\s+/g, '');
+  const leido = Object.values(zones).flat().map(compacto);
+  const missing: string[] = limpio.missing.filter((m) => !/^\s*\$?\s*[\d.,\s]+$/.test(m) && !leido.includes(compacto(m)));
   if (total == null && !missing.includes('total')) missing.push(totalInventado ? 'total (la IA dio uno que no está en la foto)' : 'total');
   const low = items.some((i) => i.confidence < 0.6);
   const status = !items.length && total == null ? 'unreadable' : matches && !missing.length && !low ? 'ok' : 'needs_review';

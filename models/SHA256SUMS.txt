@@ -4,4 +4,4 @@ c04d6acf3a0730b3ae7ad456948ca2a25accef3217883c3ac2e84cc9260db127  ../../models/q
 dd1c7a436e9175904e63683e939635892f45c8c6377d5e14e87cf8b175e10768  ../../models/latin_g2.gguf
 74501993caf4581ce09b280f49a1b3d249c0f5a78496e047718b398457a875aa  ../../models/craft_mlt_25k.gguf
 c876f159707a4e4f70e045106c69db15bfc935a4981706fd4f65c6e7ea1e81c5  ../../models/Qwen3-1.7B-Q4_0.gguf
-e8231f50765568518a9cc2914afad4487ae135901cbd6ca85115627dadbb0d6b  ../../models/quickcoti_vision.onnx
+56d9d2cdb40c538e8ca67056e29754c7c7c0a4aa9061d99d07712ee437c7f8ed  ../../models/quickcoti_vision.onnx
