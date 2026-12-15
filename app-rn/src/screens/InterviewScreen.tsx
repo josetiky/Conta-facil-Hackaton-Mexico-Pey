@@ -23,6 +23,8 @@ const SUGERENCIAS = [
   { l: '🎪 Renta de sillas y mesas', t: 'Rento sillas, mesas e inflables para fiestas, cobro depósito y los llevo a domicilio' },
   { l: '🛵 Comida con envíos', t: 'Vendo comida corrida y hago entregas a domicilio en moto, como 20 mil al mes' },
 ];
+// La primera pregunta es fija y va con las tarjetas de giro; el nombre lo pregunta Hermes (o la app) después
+const PRIMERA: ChatTurn[] = [{ role: 'assistant', content: '¿A qué se dedica tu negocio?' }];
 const N = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 type Opc = { multi: boolean; items: { l: string; t: string }[] } | null;
 
@@ -108,7 +110,7 @@ export default function InterviewScreen({ onDone }: { onDone?: () => void }) {
     } catch (e: any) { setError(e?.message ?? 'Hermes no pudo continuar.'); buzz('error'); }
     finally { setLoading(false); }
   }
-  useEffect(() => { if (!hist.length) send(); }, []);
+  useEffect(() => { if (!hist.length) setHist(PRIMERA); }, []);
 
   function continuar() {
     if (!ops) return;
@@ -133,7 +135,7 @@ export default function InterviewScreen({ onDone }: { onDone?: () => void }) {
     onListo={async () => { await setProfile(perfilPendiente, model); onDone?.(); }} />;
 
   if (draft) return <ProfileReview profile={draft} model={model} ejemplo={ejemplo} onSalirEjemplo={() => { setDraft(null); setEjemplo(false); setModel(''); }}
-    onRestart={() => { nombrePedido.current = false; setDraft(null); setEjemplo(false); setPending(null); setAsking(null); setHist([]); setTimeout(() => send(), 0); }}
+    onRestart={() => { nombrePedido.current = false; setDraft(null); setEjemplo(false); setPending(null); setAsking(null); setHist(PRIMERA); }}
     onConfirm={async (p) => { if (!useStore.getState().titular) { setPerfilPendiente(p); return; } await setProfile(p, model); buzz('ok'); onDone?.(); }} />;
 
   if (armando) return (
