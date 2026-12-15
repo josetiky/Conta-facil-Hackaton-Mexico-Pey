@@ -21,14 +21,15 @@ Si la convocatoria exige 2 minutos exactos, quita la escena 8 y deja la frase de
 |---|---|---|---|---|
 | 1 | 0:00–0:12 | Nada | Tú a cámara, o el inicio de la app | "Muchos negocios entregan pedidos sin saber si ya les pagaron, y apuntan todo en una libreta. Hicimos Conta-facil para eso." |
 | 2 | 0:12–0:25 | Pestaña **Hermes** | Hermes, el asistente | "Hermes vive en el iPhone, sin nube. Entiende que mi negocio cobra y entrega, y activa el cobro CoDi con Pey." |
-| 3 | 0:25–0:38 | **Entregas → Nuevo pedido** → llena cliente, dirección, "2 comidas corridas" y $0.01 → cobrar | El pedido pasa a Cobrar | "Llega un pedido de dos comidas. Lo cobro desde ahí mismo." |
+| 3 | 0:25–0:38 | Menú ☰ → **Entregas a domicilio → Nuevo pedido a domicilio** → llena cliente, dirección, "2 comidas corridas" y $0.01 → cobrar | El pedido pasa a Cobrar | "Llega un pedido de dos comidas. Lo cobro desde ahí mismo." |
 | 4 | 0:38–0:52 | **CoDi con tu banco (Pey)** → confirmar | QR con la etiqueta "CoDi REAL · Pey" | "Este es un cobro CoDi real, hecho con la API de Pey. La llave no sale de mi servidor, y a Pey no le mandamos el nombre del cliente." |
 | 5 | 0:52–1:10 | En el segundo celular, escanea y paga | La app del banco | "Mi cliente escanea y paga desde su banco. Sin terminal." |
 | 6 | 1:10–1:25 | Nada: espera | "PAGADO" y la voz de Hermes | Guarda silencio para que se oiga a Hermes: "Pagado… listo para entregar". |
-| 7 | 1:25–1:42 | **Entregas**, luego **Bitácora** | **Listo para entregar** y los renglones `venta` y `pedido_listo` | "El pedido cambió solo. Y todo queda en una bitácora encadenada con SHA-256: si alguien cambia algo, se nota." |
-| 8 | 1:42–2:18 | **Compras → Nueva compra con foto** → toma la foto (o **Probar con ticket de ejemplo**) → revisa → **Confirmar y guardar** → **Sí, guardar** | Recuadros del detector, proveedor, renglones y total | "También registra compras con una foto. Entrenamos nuestro propio detector con 800 tickets: 0.95 de mAP50 en la prueba. Hermes ordena los datos en el teléfono, y nada se guarda hasta que yo confirmo." |
+| 7 | 1:25–1:42 | Menú ☰ → **Entregas a domicilio**; luego Menú ☰ → **Cumplimiento y bitácora** | **Listo para entregar** y los renglones `venta` y `pedido_listo` | "El pedido cambió solo. Y todo queda en una bitácora encadenada con SHA-256: si alguien cambia algo, se nota." |
+| 8 | 1:42–2:18 | Pestaña **Compra** de abajo → **Nueva compra… con foto** → toma la foto (o **Probar con ticket de ejemplo**) → revisa → **Confirmar y guardar** → **Sí, guardar** | Recuadros del detector, proveedor, renglones y total | "También registra compras con una foto. Entrenamos nuestro propio detector con 800 tickets: 0.95 de mAP50 en la prueba. Hermes ordena los datos en el teléfono, y nada se guarda hasta que yo confirmo." |
 | 9 | 2:18–2:30 | Regresa a **Inicio** | Resumen del mes | "Conta-facil: cobra con Pey, entrega a tiempo y lleva tus cuentas." |
 
+El botón grande **Compras** de Inicio abre la cámara directo; el ticket de ejemplo solo sale desde la pestaña de abajo.
 En la escena 8 corta la espera de lectura y pon en pantalla "tiempo recortado".
 
 ## Qué NO mostrar como real
