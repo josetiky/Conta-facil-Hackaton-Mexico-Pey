@@ -7,7 +7,7 @@ import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg';
 import { useStore } from '../store';
 import { mpCreate, mpStatus, peyCreate, peyStatus, type PeyEstado, type PeyQR } from '../payments';
-import { ESTADO_AL_PAGAR, usaCobroPey } from '../ai/pey';
+import { conceptoParaPey, ESTADO_AL_PAGAR, usaCobroPey } from '../ai/pey';
 import { fraseConfirmacionPago } from '../ai/hermes';
 import { crearCobroCodi, liquidarCodi, type CobroCodi } from '../codi';
 import { compartirDocumento, compartirTicket, pdfDisponible, ticketTexto, type Ticket } from '../ticket';
@@ -128,7 +128,9 @@ export default function SaleScreen({ route, navigation }: any) {
   async function startPey() {
     setBusy(true); setMsg(null); setPeyState(null); setTicket(null); pagandoPey.current = false;
     try {
-      const r = await peyCreate((conceptR || 'Venta').slice(0, 40), amount);
+      // A Pey no se le manda el nombre del cliente (aviso de privacidad, punto 3.1).
+      const clientes = [comprador, preset.cliente, cot?.cliente, ...st.deliveries.map((d) => d.client), ...st.rentals.map((x) => x.client)];
+      const r = await peyCreate(conceptoParaPey(conceptR || 'Venta', clientes), amount);
       setPey(r);
       speak(`Cobro CoDi por ${moneyA11y(amount)}. Que tu cliente escanee el código con la app de su banco.`);
       clearInterval(poll.current);

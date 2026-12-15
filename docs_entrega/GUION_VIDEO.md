@@ -1,40 +1,42 @@
-# Guion del video — Conta-facil × Pey (2 minutos)
+# Guion del video — Conta-facil × Pey (2:30 aprox.)
 
 Camino: **Negocios que cobran y entregan** · Hackatón México de Pey
 
-**Qué se tiene que ver, sin cortes:** un cobro **CoDi real** con la API de Pey → el pago llega
-(PAID) → la venta entra a la bitácora SHA-256 → el pedido pasa a **"Listo para entregar"** →
-el iPhone lo dice en voz alta.
+**Lo que el jurado tiene que ver:** un cobro **CoDi real** con la API de Pey → el pago llega (PAID) →
+la venta entra a la bitácora SHA-256 → el pedido pasa a **"Listo para entregar"** → el iPhone lo dice en voz alta.
+Si la convocatoria exige 2 minutos exactos, quita la escena 8 y deja la frase de visión en el cierre.
 
 ## Antes de grabar
-- Backend corriendo en la Mac (`backend/iniciar_pagos.command`) y `/api/v1/health` con `"pey": "produccion"`.
-- iPhone en la misma red Wi-Fi; en la app, **Ajustes → Servidor de pagos** con la IP de la Mac.
-- Volumen del iPhone arriba (se oye la voz de Hermes).
-- Un segundo celular con la app del banco lista para pagar por CoDi.
-- Un pedido a domicilio ya capturado en **🛵 Entregas** (cliente, dirección, "2 comidas corridas").
-- Monto de prueba: **$0.01** (Pey no tiene sandbox; cobra dinero real).
-- Graba la pantalla del iPhone (grabación de iOS) y, con otra cámara, el celular que paga.
+- [ ] CoDi activo en portal.pey.mx y `PEY_API_KEY` puesta en `backend/.env` (no abras ese archivo mientras grabas).
+- [ ] Servidor de pagos corriendo en la Mac: doble clic en `backend/iniciar_pagos.command`.
+- [ ] iPhone en el mismo Wi-Fi, y en la app **Ajustes → Servidor de pagos** con la IP de la Mac.
+- [ ] Modelos descargados en el iPhone (**Ajustes → Descargar modelos**).
+- [ ] Segundo celular con la app del banco lista para pagar por CoDi.
+- [ ] Un cobro de prueba de **$0.01** ya pagado antes de grabar (es dinero real).
+- [ ] Volumen arriba, No molestar activado y grabación de pantalla de iOS lista. Otra cámara para el celular que paga.
 
-## Guion
+## Escenas
 
-| Tiempo | En pantalla | Lo que se dice (voz en off) |
-|---|---|---|
-| 0:00–0:12 | Portada: dueña de una fonda con el iPhone | "Doña Lupe vende comida y la lleva a domicilio. Cobra en efectivo, apunta en una libreta y a veces el pedido sale antes de que le paguen." |
-| 0:12–0:25 | Entrevista por voz con Hermes | "Conta-facil se arma platicando. Hermes entiende que su negocio **cobra y entrega**, y le activa el cobro CoDi con Pey." |
-| 0:25–0:40 | 🛵 Entregas → pedido de Juan → **Cobrar** | "Llega un pedido: dos comidas para Juan. Cobra desde el mismo pedido." |
-| 0:40–0:55 | Botón **"CoDi con tu banco (Pey)"** → confirmar → aparece el QR con la etiqueta "CoDi REAL · Pey" | "Es un cobro CoDi real. La Mac le pide el QR a Pey; la llave de Pey nunca sale de la Mac." |
-| 0:55–1:15 | Segundo celular: la app del banco escanea el QR y paga | "El cliente paga desde la app de su banco. Sin terminal, sin comisión de tarjeta." |
-| 1:15–1:30 | iPhone: "Estado: PAGADO" → mensaje "Pagado por CoDi (Pey)" | "Conta-facil pregunta a Pey cada 3 segundos. En cuanto Banxico confirma, el pago aparece como pagado." |
-| 1:30–1:40 | **Se oye a Hermes:** "Pagado… listo para entregar." | (silencio, que se escuche la voz del iPhone) |
-| 1:40–1:50 | 🛵 Entregas: el pedido de Juan ahora dice **📦 Listo para entregar** | "El pedido pasa solo a listo para entregar. Nadie lo marcó a mano." |
-| 1:50–1:58 | Bitácora: renglones `venta` y `pedido_listo` con su hash SHA-256 | "Cada paso queda en una bitácora encadenada con SHA-256: no se puede borrar ni cambiar sin que se note." |
-| 1:58–2:00 | Logo + "Conta-facil × Pey" | "Conta-facil: cobra, entrega y lleva tus cuentas. Por voz." |
+| # | Tiempo | Qué tocar | Qué se ve | Qué decir |
+|---|---|---|---|---|
+| 1 | 0:00–0:12 | Nada | Tú a cámara, o el inicio de la app | "Muchos negocios entregan pedidos sin saber si ya les pagaron, y apuntan todo en una libreta. Hicimos Conta-facil para eso." |
+| 2 | 0:12–0:25 | Pestaña **Hermes** | Hermes, el asistente | "Hermes vive en el iPhone, sin nube. Entiende que mi negocio cobra y entrega, y activa el cobro CoDi con Pey." |
+| 3 | 0:25–0:38 | **Entregas → Nuevo pedido** → llena cliente, dirección, "2 comidas corridas" y $0.01 → cobrar | El pedido pasa a Cobrar | "Llega un pedido de dos comidas. Lo cobro desde ahí mismo." |
+| 4 | 0:38–0:52 | **CoDi con tu banco (Pey)** → confirmar | QR con la etiqueta "CoDi REAL · Pey" | "Este es un cobro CoDi real, hecho con la API de Pey. La llave no sale de mi servidor, y a Pey no le mandamos el nombre del cliente." |
+| 5 | 0:52–1:10 | En el segundo celular, escanea y paga | La app del banco | "Mi cliente escanea y paga desde su banco. Sin terminal." |
+| 6 | 1:10–1:25 | Nada: espera | "PAGADO" y la voz de Hermes | Guarda silencio para que se oiga a Hermes: "Pagado… listo para entregar". |
+| 7 | 1:25–1:42 | **Entregas**, luego **Bitácora** | **Listo para entregar** y los renglones `venta` y `pedido_listo` | "El pedido cambió solo. Y todo queda en una bitácora encadenada con SHA-256: si alguien cambia algo, se nota." |
+| 8 | 1:42–2:18 | **Compras → Nueva compra con foto** → toma la foto (o **Probar con ticket de ejemplo**) → revisa → **Confirmar y guardar** → **Sí, guardar** | Recuadros del detector, proveedor, renglones y total | "También registra compras con una foto. Entrenamos nuestro propio detector con 800 tickets: 0.95 de mAP50 en la prueba. Hermes ordena los datos en el teléfono, y nada se guarda hasta que yo confirmo." |
+| 9 | 2:18–2:30 | Regresa a **Inicio** | Resumen del mes | "Conta-facil: cobra con Pey, entrega a tiempo y lleva tus cuentas." |
+
+En la escena 8 corta la espera de lectura y pon en pantalla "tiempo recortado".
 
 ## Qué NO mostrar como real
-- El botón **"CoDi QR (SIMULADO · respaldo)"** es solo para contingencias. Si se muestra, que se lea la etiqueta SIMULADO.
+- **"CoDi QR (SIMULADO · respaldo)"** es solo para contingencias. Si aparece, que se lea SIMULADO y dilo.
 - Las facturas de la app son simuladas (no son CFDI).
+- Nunca muestres `backend/.env`, la llave de Pey ni el portal con la llave a la vista.
 
-## Plan B si el pago real no llega durante la grabación
-1. Revisa el estado en la Mac con `curl -s http://localhost:8000/api/v1/payments/pey/status/<id>`.
-2. Si Pey o el banco tardan, graba la toma del pago otra vez con un QR nuevo de $0.01; no edites el video para simular el PAID.
-3. Solo como último recurso, muestra el CoDi simulado **diciendo en voz que es simulado**.
+## Plan B si el pago real no llega
+1. Revisa el estado en la Mac: `curl -s http://localhost:8000/api/v1/payments/pey/status/<id>`.
+2. Si tarda, repite la toma con un QR nuevo de $0.01. No edites el video para fingir el PAID.
+3. Como último recurso, usa el CoDi simulado **diciendo en voz alta que es simulado**.

@@ -11,6 +11,21 @@ export const ESTADO_AL_PAGAR = 'listo_para_entregar' as const;
 /** Lo mínimo de una venta que necesita la frase (compatible con Sale de types.ts). */
 export type VentaPagada = { concept: string; amount: number };
 
+/** Concepto que sale hacia Pey, SIN los nombres de clientes que la app conoce (la venta y la bitácora locales sí los conservan).
+ *  «2 comidas a domicilio (Juan) + envío $20» → «2 comidas a domicilio + envío $20»; «Anticipo COT-0003 · Juan» → «Anticipo COT-0003».
+ *  Se quita antes de recortar a 40 caracteres para que no quede medio nombre. */
+export function conceptoParaPey(concepto: string, clientes: (string | null | undefined)[] = []): string {
+  let c = concepto;
+  const nombres = [...new Set(clientes.map((n) => (n ?? '').trim()).filter((n) => n.length > 1))].sort((a, b) => b.length - a.length);
+  for (const n of nombres) {
+    c = c.split(`(${n})`).join('').split(`· ${n}`).join('');
+    const e = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    c = c.replace(new RegExp(`(^|[^\\p{L}\\p{N}])${e}(?![\\p{L}\\p{N}])`, 'giu'), '$1');
+  }
+  c = c.replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').replace(/^[\s·,]+|[\s·,]+$/g, '');
+  return c.slice(0, 40).trim() || 'Venta';
+}
+
 const sinAcentos = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 // Palabras de "entrego pedidos o trabajos" (además de modules.delivery y modules.quotes que trae el perfil)
 const PEDIDOS = ['pedido', 'encargo', 'encargan', 'recoge', 'recogen', 'recoger', 'entrega', 'entrego', 'entregamos', 'domicilio',
