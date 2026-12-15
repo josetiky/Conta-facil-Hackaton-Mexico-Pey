@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { ActionSheetIOS, Alert, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { snapshot, useStore } from '../store';
-import { DELIVERY_LABEL, money, PAYMENT_LABEL, PREDISENOS, type HomeCard } from '../types';
+import { DELIVERY_LABEL, etiquetaPago, money, plural, PREDISENOS, type HomeCard } from '../types';
 import { configurar } from '../ai/configurador';
 import { Icon, type IconName } from '../icons';
 import { buzz, moneyA11y, speak } from '../a11y';
@@ -116,7 +116,7 @@ export function HomeScreen({ navigation }: any) {
   const low = st.products.filter((p) => p.stock <= 2);
   const rentasAct = (st.rentals ?? []).filter((r) => r.status === 'activa');
   const vencidas = rentasAct.filter((r) => r.returnDate && new Date(r.returnDate + 'T23:59:59') < now);
-  const porEntregar = (st.deliveries ?? []).filter((d) => d.status === 'pendiente' || d.status === 'en_camino');
+  const porEntregar = (st.deliveries ?? []).filter((d) => d.status === 'pendiente' || d.status === 'listo_para_entregar' || d.status === 'en_camino');
   const contingencia = st.incidents.find((i) => !i.end);
   // Impuestos estimados del mismo periodo (Ajustes → Impuestos) y cotizaciones que aún no se cobran.
   const imp = estimarImpuestos(st.sales, st.purchases, rangoPeriodo(per, now), st.impuestos);
@@ -129,17 +129,19 @@ export function HomeScreen({ navigation }: any) {
     cobro: { icon: 'cash', title: 'Cobrar', subtitle: 'Efectivo, QR o transferencia', go: () => navigation.navigate('Sale') },
     cotizar: prof.modules.quotes || prof.modules.rentals ? { icon: 'doc', title: 'Cotizar', subtitle: 'Varios conceptos y anticipo', go: () => navigation.navigate('Cotizar') } : null,
     rentas: prof.modules.rentals ? { icon: 'key', title: 'Rentas', subtitle: vencidas.length ? `${vencidas.length} ya debían regresar` : `${rentasAct.length} activa(s)`, alert: vencidas.length > 0, go: () => navigation.navigate('Rentas') } : null,
-    entregas: prof.modules.delivery ? { icon: 'truck', title: 'Entregas', subtitle: porEntregar.length ? `${porEntregar.length} por entregar` : 'Sin pendientes', go: () => navigation.navigate('Entregas') } : null,
+    entregas: prof.modules.delivery || porEntregar.length ? { icon: 'truck', title: 'Entregas', subtitle: porEntregar.length ? `${porEntregar.length} por entregar` : 'Sin pendientes', go: () => navigation.navigate('Entregas') } : null,
     inventario: prof.modules.inventory ? { icon: 'box', title: t.stock, subtitle: low.length ? `${low.length} por acabarse` : `${st.products.length} ${t.items.toLowerCase()}`, alert: low.length > 0, go: () => navigation.navigate('Inventario') } : null,
   };
   const orden: HomeCard[] = ui.ordenTarjetasHome.filter((k) => k !== 'meta_ingresos' && k !== 'asistente');
+  // Al pagarse con Pey el pedido queda «listo para entregar»: Entregas se ve aunque el negocio no reparta a domicilio
+  if (porEntregar.length && !orden.includes('entregas')) orden.push('entregas');
   // Compras y Ventas son los dos botones grandes; el resto queda como accesos chicos (en el orden del Configurador).
   const accesos = orden.filter((k) => k !== 'escaner_recibos' && k !== 'cobro' && k !== 'inventario').map((k) => ({ k, d: TILES[k] })).filter((x) => !!x.d) as { k: HomeCard; d: NonNullable<(typeof TILES)[HomeCard]> }[];
 
   type Mov = { id: string; date: string; icon: IconName; color: string; bg: string; title: string; sub: string; amount?: number; sign: string };
   const movs: Mov[] = [
     ...st.sales.map((x) => ({ id: 's' + x.id, date: x.date, icon: (x.status === 'pagada' ? 'up' : 'alert') as IconName, color: x.status === 'pagada' ? C.ok : C.bad, bg: x.status === 'pagada' ? C.okBg : C.badBg,
-      title: x.status === 'pagada' ? x.concept : `Cobro fallido · ${x.concept}`, sub: `${PAYMENT_LABEL[x.method]} · ${hora(x.date)}`, amount: x.amount, sign: x.status === 'pagada' ? '+' : '' })),
+      title: x.status === 'pagada' ? x.concept : `Cobro fallido · ${x.concept}`, sub: `${etiquetaPago(x.method, x.isSimulated)} · ${hora(x.date)}`, amount: x.amount, sign: x.status === 'pagada' ? '+' : '' })),
     ...st.purchases.map((x) => ({ id: 'p' + x.id, date: x.date, icon: 'down' as IconName, color: C.pri, bg: C.soft, title: `${t.purchase}: ${x.supplier || 'proveedor'}`, sub: `${x.items.length} renglones · ${hora(x.date)}`, amount: x.total, sign: '−' })),
     ...(st.rentals ?? []).map((x) => ({ id: 'r' + x.id, date: x.date, icon: 'key' as IconName, color: C.pri, bg: C.soft, title: `Renta: ${x.client}`, sub: `${x.status === 'activa' ? 'Regresa ' + x.returnDate : 'Devuelta'} · ${hora(x.date)}`, amount: x.amount, sign: '' })),
     ...(st.deliveries ?? []).map((x) => ({ id: 'd' + x.id, date: x.updatedAt ?? x.date, icon: 'truck' as IconName, color: C.pri, bg: C.soft, title: `Entrega: ${x.client}`, sub: `${DELIVERY_LABEL[x.status].replace(/^\S+\s/, '')} · ${hora(x.updatedAt ?? x.date)}`, amount: x.amount + x.fee, sign: '' })),
@@ -168,7 +170,7 @@ export function HomeScreen({ navigation }: any) {
       {contingencia ? <View style={{ marginTop: 14 }}><Banner kind="warn" text={`Contingencia de pagos activa: ${contingencia.reason}. Puedes cobrar en efectivo y queda registrado.`} /></View> : null}
 
       <View style={{ flexDirection: T.simple ? 'column' : 'row', gap: 12, marginTop: 18, marginBottom: 14 }}>
-        <BotonGrande icon="cash" titulo={`${t.sale}s`} sub="Cobra o cotiza" hint="Abre Ventas: cobrar ahora o hacer una cotización"
+        <BotonGrande icon="cash" titulo={plural(t.sale)} sub="Cobra o cotiza" hint="Abre Ventas: cobrar ahora o hacer una cotización"
           onPress={() => navigation.navigate('Ventas', { parte: 'cobradas' })} />
         {prof.modules.inventory
           ? <BotonGrande icon="box" titulo="Inventario" sub={`Registra tu ${t.purchase.toLowerCase()}`} hint="Lo que tienes y lo que le compras a tu proveedor"
@@ -272,7 +274,7 @@ export function SalesScreen({ navigation, route }: any) {
   return (
     <Screen>
       <FranjaEjemplo />
-      <PageHeader title={`${t.sale}s`} />
+      <PageHeader title={plural(t.sale)} />
       <Segmentos label="Parte de Ventas" valor={parte} onChange={(v) => setParte(v as typeof parte)}
         opciones={[{ v: 'cobradas', label: 'Cobradas' }, { v: 'porcobrar', label: pend.length ? `Por cobrar (${pend.length})` : 'Por cobrar' }]} />
       {parte === 'cobradas' ? (
@@ -281,7 +283,7 @@ export function SalesScreen({ navigation, route }: any) {
           <Small style={{ marginHorizontal: 4, marginVertical: 8 }}>Hoy llevas {money(tot)} en {list.filter((s) => s.status === 'pagada').length} cobro(s).</Small>
           {list.length === 0 ? <Card><P color={C.sub}>Todavía no cobras nada hoy.</P></Card> : list.map((s) => (
             <ListRow key={s.id} icon={s.status === 'pagada' ? 'up' : 'alert'} iconColor={s.status === 'pagada' ? C.ok : C.bad} iconBg={s.status === 'pagada' ? C.okBg : C.badBg}
-              title={s.concept} subtitle={`${PAYMENT_LABEL[s.method]} · ${s.status}${s.isSimulated ? ' · simulado/prueba' : ''} · ${hora(s.date)}`}
+              title={s.concept} subtitle={`${etiquetaPago(s.method, s.isSimulated)} · ${s.status}${s.isSimulated ? ' · simulado/prueba' : ''} · ${hora(s.date)}`}
               value={money(s.amount)} valueA11y={moneyA11y(s.amount)} valueColor={s.status === 'pagada' ? C.ok : C.bad} />
           ))}
         </>

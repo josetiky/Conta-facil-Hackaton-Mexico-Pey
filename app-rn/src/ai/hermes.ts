@@ -1,8 +1,9 @@
 // Hermes: entrevista, estructura de notas y asistente. Corre con QVAC en el iPhone; si QVAC no está, usa reglas (MOCK) y lo dice.
-import { chat, loadLLM, qvacState } from './qvac';
+import { chat, conLimite, loadLLM, qvacState } from './qvac';
 import { INTERVIEW_SYSTEM, INTERVIEW_SYSTEM_V2, STRUCTURE_SYSTEM, ASSISTANT_SYSTEM } from './prompts';
 import KB from './knowledge_base_ley.json';
 import { limpiarSalidaIA } from './limpiar';
+import { limpiarPerfil } from './perfil';
 import { CONFIRMACION_SYSTEM, fraseConfirmacionFija, promptConfirmacion, validarFrase, type VentaPagada } from './pey';
 import { defaultProfile, uid, type BusinessProfile, type ChatTurn, type ReceiptItem, type Structured } from '../types';
 
@@ -71,26 +72,32 @@ export async function interview(history: ChatTurn[]) {
   }, () => (userTurns < MOCK_Q.length ? { done: false, next_question: MOCK_Q[userTurns] } : { done: true, profile: mockProfile(history) }));
   const v = r.v || {};
   if (v.done && v.profile) {
-    const p: BusinessProfile = { ...defaultProfile(), ...v.profile, modules: { ...defaultProfile().modules, ...(v.profile.modules || {}), sales: true, purchases: true },
-      terminology: { ...defaultProfile().terminology, ...(v.profile.terminology || {}) } };
-    return { done: true, profile: p, model: r.model };
+    return { done: true, profile: limpiarPerfil(v.profile, history.filter((h) => h.role === 'user').map((h) => h.content)), model: r.model };
   }
-  return { done: false, next_question: v.next_question || '¿Me cuentas un poco más de tu negocio?', model: r.model };
+  return { done: false, next_question: (typeof v.next_question === 'string' && v.next_question.trim()) || '¿Me cuentas un poco más de tu negocio?', model: r.model };
 }
 
 // ─────────── Estructurar texto OCR ───────────
 const LINE = /^\s*(\d+(?:[.,]\d+)?)\s*(?:x|pz|pzs|pza|cj|caja|cajas|paq)?\.?\s+(.+?)\s+\$?\s*(\d+(?:[.,]\d{1,2})?)\s*$/i;
 const num = (s: string) => parseFloat(s.replace(',', '.').replace(/[oO]/g, '0'));
+/** «$54 . 00» → «$54.00» (el OCR mete espacios alrededor del punto decimal). */
+export const juntaDecimales = (t: string) => t.replace(/(\d)\s*([.,])\s*(\d{2})\b/g, '$1.$3');
 
 function mockStructure(z: Record<string, string[]>) {
   const items: any[] = [], missing: string[] = [];
   for (const line of z.renglon ?? []) {
-    const m = line.replace('$', ' $').trim().match(LINE);
+    const m = juntaDecimales(line).replace('$', ' $').trim().match(LINE);
     if (m) { const q = num(m[1]), a = num(m[3]); items.push({ name: m[2], qty: q, unit_cost: q ? Math.round((a / q) * 100) / 100 : a, confidence: 0.55 }); }
     else missing.push(`renglón ilegible: «${line}»`);
   }
   let total: number | null = null;
-  for (const t of z.total ?? []) { const ns = t.match(/\d+(?:[.,]\d{1,2})?/g); if (ns) total = num(ns[ns.length - 1]); }
+  for (const t of z.total ?? []) { const ns = juntaDecimales(t).match(/\d+(?:[.,]\d{1,2})?/g); if (ns) total = num(ns[ns.length - 1]); }
+  // El OCR suele leer el «$» como 8, 5 o S («$287.50» → «8287.50»). Si quitando ese primer dígito cuadra con los renglones, es eso.
+  const sumaR = Math.round(items.reduce((a, i) => a + i.qty * i.unit_cost, 0) * 100) / 100;
+  if (total != null && items.length && Math.abs(sumaR - total) > Math.max(1, 0.02 * total)) {
+    const sinSigno = parseFloat(String(total).replace(/^[85]/, ''));
+    if (Number.isFinite(sinSigno) && Math.abs(sumaR - sinSigno) <= Math.max(1, 0.02 * sinSigno)) total = sinSigno;
+  }
   if (total == null) missing.push('total');
   const sup = z.proveedor?.[0] ?? null;
   if (!sup) missing.push('proveedor');
@@ -99,7 +106,8 @@ function mockStructure(z: Record<string, string[]>) {
 
 export async function structure(zones: Record<string, string[]>, docType: string, known: string[]): Promise<Structured> {
   const r = await withFallback<any>(
-    () => chatJSON(STRUCTURE_SYSTEM, [{ role: 'user', content: JSON.stringify({ tipo_documento: docType, zonas_ocr: zones, productos_conocidos: known.slice(0, 60) }) }]),
+    // Tope de 3 min: si Hermes no termina (primera carga del modelo, simulador lento), las reglas leen el ticket y se dice.
+    () => conLimite(chatJSON(STRUCTURE_SYSTEM, [{ role: 'user', content: JSON.stringify({ tipo_documento: docType, zonas_ocr: zones, productos_conocidos: known.slice(0, 60) }) }]), 180000, 'Hermes tardó más de 3 minutos'),
     () => mockStructure(zones));
   const o = r.v && typeof r.v === 'object' ? r.v : {};
   const limpio = limpiarSalidaIA(o); // proveedor, fecha y faltantes siempre como textos (si no, la pantalla de revisión truena)
@@ -109,9 +117,10 @@ export async function structure(zones: Record<string, string[]>, docType: string
   let model = r.model;
   // ── Validación cruzada IA ⇄ reglas (la IA no puede inventar números que no están en la foto) ──
   const rx = mockStructure(zones);
-  const texto = Object.values(zones).flat().join(' ').replace(/,(?=\d{3})/g, '');
+  const texto = juntaDecimales(Object.values(zones).flat().join(' ')).replace(/,(?=\d{3})/g, '');
   const aparece = (n: number) => [n.toFixed(2), n.toFixed(0), n.toFixed(1)].some((x) => texto.includes(x));
-  if (total != null && !aparece(total) && rx.total != null) total = rx.total;        // total inventado → el que sí se leyó
+  let totalInventado = false;
+  if (total != null && !aparece(total)) { totalInventado = rx.total == null; total = rx.total; } // total inventado → el que sí se leyó (o ninguno)
   if (total == null && rx.total != null) total = rx.total;
   // quitar duplicados y prefijos basura que el modelo pega a todos los renglones
   const vistos = new Set<string>();
@@ -129,7 +138,12 @@ export async function structure(zones: Record<string, string[]>, docType: string
   }
   const sum = Math.round(items.reduce((a, i) => a + i.qty * i.unit_cost, 0) * 100) / 100;
   const matches = total != null && Math.abs(sum - total) <= Math.max(1, 0.02 * total);
-  const missing: string[] = limpio.missing;
+  // Faltantes: solo campos que de verdad faltan (el modelo base a veces lista montos sueltos que sí leyó).
+  // y a veces copia renglones que sí leyó (p. ej. «IOIAL 8287 . 50»): si el texto está en lo leído, no falta.
+  const compacto = (t: string) => t.toLowerCase().replace(/\s+/g, '');
+  const leido = Object.values(zones).flat().map(compacto);
+  const missing: string[] = limpio.missing.filter((m) => !/^\s*\$?\s*[\d.,\s]+$/.test(m) && !leido.includes(compacto(m)));
+  if (total == null && !missing.includes('total')) missing.push(totalInventado ? 'total (la IA dio uno que no está en la foto)' : 'total');
   const low = items.some((i) => i.confidence < 0.6);
   const status = !items.length && total == null ? 'unreadable' : matches && !missing.length && !low ? 'ok' : 'needs_review';
   return { status, supplier: limpio.supplier, date: limpio.date, items, total,

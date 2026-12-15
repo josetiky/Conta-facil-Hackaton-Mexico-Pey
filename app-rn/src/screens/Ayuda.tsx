@@ -15,6 +15,7 @@ function temas(inventario: boolean, compra: string): Tema[] {
       'Toca Ventas en Inicio y luego "Cobrar ahora".',
       'Escribe qué vendes: el artículo, la cantidad con − y +, y el precio por pieza. El total se calcula solo. Si vendes varias cosas, toca "Agregar artículo".',
       'Elige cómo te paga. Te recomendamos CoDi: tu cliente escanea el QR con la app de su banco y el dinero llega a tu cuenta.',
+      'El botón "CoDi con tu banco (Pey)" cobra dinero real: cuando el banco confirma el pago, la venta se guarda sola y el pedido queda "listo para entregar". El que dice SIMULADO es solo de respaldo y no mueve dinero.',
       'Antes de guardar te pedimos confirmar, porque una venta registrada ya no se puede cambiar.'] },
     { id: 'ventas', titulo: 'Ventas y cotizaciones', corto: '¿Cuál es la diferencia?', icon: 'doc', tint: 'coral', puntos: [
       'Venta: te pagan en ese momento. Aparece en Ventas → Cobradas y suma a lo que ganaste.',

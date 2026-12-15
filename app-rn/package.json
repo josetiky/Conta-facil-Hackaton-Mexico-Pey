@@ -18,6 +18,7 @@
     "test:factura": "npx tsx src/factura.selftest.ts",
     "test:documentos": "npx tsx src/documentos.selftest.ts",
     "test:limpiar": "npx tsx src/ai/limpiar.selftest.ts",
+    "test:perfil": "npx tsx src/ai/perfil.selftest.ts",
     "test:pey": "npx tsx src/ai/pey.selftest.ts",
     "test:titular": "npx tsx src/titular/valida.selftest.ts && npx tsx src/titular/almacen.selftest.ts",
     "postinstall": "node scripts/patch-onnxruntime.js"

@@ -121,7 +121,7 @@ export function TitularForm({ modo, onListo, onCancelar, demo, textoGuardar }: P
       <Btn title="Acepto y continuar" icon="check" style={{ marginTop: 8 }} hint="Das tu consentimiento expreso para guardar tus datos en este iPhone"
         onPress={() => { setAcepto(true); setPaso('datos'); announce('Formulario de tus datos'); }} />
       {onCancelar ? <Btn title="Regresar" kind="ghost" onPress={onCancelar} /> : null}
-      <Small style={{ textAlign: 'center', marginTop: 4 }}>Al tocar «Acepto y continuar» das tu consentimiento expreso. Prototipo: los cobros son simulados.</Small>
+      <Small style={{ textAlign: 'center', marginTop: 4 }}>Al tocar «Acepto y continuar» das tu consentimiento expreso. Es un prototipo: el cobro CoDi con Pey es real; el de respaldo es simulado.</Small>
     </Screen>
   );
 

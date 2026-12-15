@@ -36,7 +36,10 @@ export type Extras = { rentals: boolean | null; delivery: boolean | null }; // n
 export function detectarExtras(texto: string): Extras {
   const t = ' ' + texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' ';
   const sinAcento = (ws: string[]) => ws.map((w) => w.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
-  const r = has(t, sinAcento(RENTA)), d = has(t, sinAcento(ENTREGA));
+  // Por frase: «no rento ni hago entregas» no debe encender nada, aunque mencione las palabras
+  const frases = t.split(/[.,;\n]| y | pero /).map((f) => ` ${f} `).filter((f) => !NEG.test(f));
+  const dice = (ws: string[]) => frases.some((f) => has(f, sinAcento(ws)));
+  const r = dice(RENTA), d = dice(ENTREGA);
   return { rentals: r ? true : null, delivery: d ? true : null };
 }
 /** Interpreta la respuesta a PREGUNTA_EXTRAS ("las dos", "solo entregas", "no"). */

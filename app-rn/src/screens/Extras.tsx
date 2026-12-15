@@ -87,20 +87,20 @@ export function RentalsScreen({ navigation, route }: any) {
   );
 }
 
-const NEXT: Record<DeliveryStatus, DeliveryStatus | null> = { pendiente: 'en_camino', en_camino: 'entregado', entregado: null, cancelado: null };
+const NEXT: Record<DeliveryStatus, DeliveryStatus | null> = { pendiente: 'en_camino', listo_para_entregar: 'en_camino', en_camino: 'entregado', entregado: null, cancelado: null };
 
 export function DeliveriesScreen({ navigation }: any) {
   const st = useStore();
   const [nuevo, setNuevo] = useState(false);
   const [f, setF] = useState({ client: '', phone: '', address: '', concept: '', amount: '', fee: '' });
-  const abiertas = st.deliveries.filter((d) => d.status === 'pendiente' || d.status === 'en_camino');
+  const abiertas = st.deliveries.filter((d) => d.status === 'pendiente' || d.status === 'listo_para_entregar' || d.status === 'en_camino');
   const valid = f.client.trim() && f.address.trim() && f.concept.trim() && (parseFloat(f.amount) || 0) > 0;
 
   async function guardar(cobrar: boolean) {
     const amount = parseFloat(f.amount) || 0, fee = parseFloat(f.fee) || 0;
     const d = await st.addDelivery({ client: f.client.trim(), phone: f.phone.trim(), address: f.address.trim(), concept: f.concept.trim(), amount, fee });
     setNuevo(false); setF({ client: '', phone: '', address: '', concept: '', amount: '', fee: '' });
-    if (cobrar) navigation.navigate('Sale', { concept: `${d.concept} a domicilio (${d.client})` + (fee ? ` + envío ${money(fee)}` : ''), amount: amount + fee });
+    if (cobrar) navigation.navigate('Sale', { concept: `${d.concept} a domicilio (${d.client})` + (fee ? ` + envío ${money(fee)}` : ''), amount: amount + fee, cliente: d.client, deliveryId: d.id });
   }
 
   return (
@@ -128,11 +128,11 @@ export function DeliveriesScreen({ navigation }: any) {
           <Card>
             <Row style={{ justifyContent: 'space-between' }}><P>{d.client}</P><P>{money(d.amount + d.fee)}</P></Row>
             <Small>{d.concept} · {d.address}{d.phone ? ` · ${d.phone}` : ''}</Small>
-            <Small color={d.status === 'cancelado' ? C.bad : d.status === 'entregado' ? C.ok : C.warn} style={{ fontWeight: '700' }}>{DELIVERY_LABEL[d.status]}</Small>
+            <Small color={d.status === 'cancelado' ? C.bad : d.status === 'entregado' || d.status === 'listo_para_entregar' ? C.ok : C.warn} style={{ fontWeight: '700' }}>{DELIVERY_LABEL[d.status]}</Small>
             {NEXT[d.status] && (
               <Row style={{ marginTop: 6 }}>
                 <View style={{ flex: 1 }}><Btn title={NEXT[d.status] === 'en_camino' ? 'Salió a entregar' : 'Entregado'} onPress={() => st.setDeliveryStatus(d.id, NEXT[d.status]!)} /></View>
-                <View style={{ flex: 1 }}><Btn title="Cobrar" kind="sec" onPress={() => navigation.navigate('Sale', { concept: `${d.concept} a domicilio (${d.client})`, amount: d.amount + d.fee })} /></View>
+                {d.status !== 'listo_para_entregar' && <View style={{ flex: 1 }}><Btn title="Cobrar" kind="sec" onPress={() => navigation.navigate('Sale', { concept: `${d.concept} a domicilio (${d.client})`, amount: d.amount + d.fee, cliente: d.client, deliveryId: d.id })} /></View>}
               </Row>
             )}
             {d.status === 'pendiente' && <Pressable accessibilityRole="button" accessibilityLabel={`Cancelar pedido de ${d.client}`} style={{ minHeight: 44, justifyContent: 'center' }} onPress={() => st.setDeliveryStatus(d.id, 'cancelado')}><Small color={C.bad} style={{ fontWeight: '700' }}>Cancelar pedido</Small></Pressable>}

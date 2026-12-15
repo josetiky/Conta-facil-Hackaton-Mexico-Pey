@@ -13,7 +13,7 @@ export async function loadVision() {
   if (session) return session;
   if (!(await fileExists(VISION_PATH))) throw new Error('No encuentro el modelo de visión en el iPhone. Ve a Ajustes → Descargar modelos.');
   session = await InferenceSession.create(VISION_PATH.replace(/^file:\/\//, ''));
-  visionLabel = 'quickcoti_vision.onnx (YOLO entrenado en el evento)';
+  visionLabel = 'quickcoti_vision.onnx (YOLO propio, entrenado con tickets CORD)';
   return session;
 }
 

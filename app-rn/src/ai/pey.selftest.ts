@@ -1,6 +1,6 @@
 // Pruebas: Hermes × Pey (perfil que enciende el cobro CoDi con Pey y frase de confirmación de pago).
 // Ejecuta: npx tsx src/ai/pey.selftest.ts
-import { activarCobroEntrega, entregaPedidos, estadoAlPagar, fraseConfirmacionFija, pesosHablados, usaCobroPey, validarFrase } from './pey';
+import { activarCobroEntrega, conceptoParaPey, entregaPedidos, estadoAlPagar, fraseConfirmacionFija, pesosHablados, usaCobroPey, validarFrase } from './pey';
 import { configurar } from './configurador';
 import { HERRERO, TIENDITA, defaultProfile } from '../types';
 
@@ -39,6 +39,12 @@ caso('IA: con <think> y monto correcto pasa', () => validarFrase('<think>ok</thi
 caso('IA: monto inventado → se rechaza', () => validarFrase('Pagado, 500 pesos. Listo para entregar.', v) === null);
 caso('IA: no empieza con Pagado o no dice entregar → se rechaza', () => validarFrase('Listo, ya pagaron.', v) === null && validarFrase('Pagado. Gracias.', v) === null);
 caso('IA: frase larguísima → se rechaza', () => validarFrase('Pagado ' + 'muy '.repeat(60) + 'listo para entregar', v) === null);
+
+caso('A Pey sin nombre: entrega a domicilio', () => conceptoParaPey('1 × 2 comidas a domicilio (Juan) + envío $20.00', ['Juan']) === '1 × 2 comidas a domicilio + envío $20.00');
+caso('A Pey sin nombre: cotización', () => conceptoParaPey('Anticipo COT-0003 · Juan Pérez', ['Juan Pérez']) === 'Anticipo COT-0003');
+caso('A Pey sin nombre: renta y nombre largo (se quita antes de recortar)', () => conceptoParaPey('Renta: 50 sillas, 5 mesas (María Guadalupe Hernández)', ['María Guadalupe Hernández']) === 'Renta: 50 sillas, 5 mesas');
+caso('A Pey: no rompe palabras que contienen el nombre, ni queda vacío', () => conceptoParaPey('Pan Anaranjado', ['Ana']) === 'Pan Anaranjado' && conceptoParaPey('Ana', ['Ana']) === 'Venta');
+caso('A Pey: máximo 40 caracteres', () => conceptoParaPey('x'.repeat(60)).length === 40);
 
 const malos = casos.filter((t) => !t.pass);
 for (const t of malos) console.log(`✘ ${t.name}`);

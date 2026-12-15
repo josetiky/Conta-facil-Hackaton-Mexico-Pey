@@ -6,6 +6,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { interview } from '../ai/hermes';
 import { activarCobroEntrega } from '../ai/pey';
+import { leerNombre, SIN_NOMBRE } from '../ai/perfil';
 import { configurar, conExtras, detectarExtras, extraerMonto, leerRespuestaExtras, PREGUNTA_EXTRAS, PREGUNTA_META } from '../ai/configurador';
 import { useStore } from '../store';
 import { HERRERO, PREDISENOS, TIENDITA, type BusinessProfile, type ChatTurn, type PredisenoId } from '../types';
@@ -29,6 +30,7 @@ type Opc = { multi: boolean; items: { l: string; t: string }[] } | null;
 function opciones(q: string, asking: string | null, turno: number): Opc {
   const t = N(q);
   const s = (xs: string[]) => xs.map((x) => ({ l: x, t: x }));
+  if (asking === 'nombre') return null; // el nombre se escribe o se dicta
   if (asking === 'extras') return { multi: false, items: [{ l: 'Sí, rento cosas', t: 'rentas' }, { l: 'Sí, hago entregas a domicilio', t: 'entregas' }, { l: 'Las dos', t: 'las dos' }, { l: 'Ninguna', t: 'no' }] };
   if (asking === 'meta') return { multi: false, items: s(['10 mil a la semana', '30 mil al mes', '60 mil al mes']) };
   if (turno === 0) return { multi: false, items: SUGERENCIAS };
@@ -51,18 +53,20 @@ export default function InterviewScreen({ onDone }: { onDone?: () => void }) {
   const [armando, setArmando] = useState(false);
   const [model, setModel] = useState('');
   const [pending, setPending] = useState<BusinessProfile | null>(null); // perfil de Hermes, esperando preguntas del Configurador
-  const [asking, setAsking] = useState<'extras' | 'meta' | null>(null);
+  const [asking, setAsking] = useState<'nombre' | 'extras' | 'meta' | null>(null);
   const [sel, setSel] = useState<number[]>([]);
   const [verChat, setVerChat] = useState(false);
   const [verEjemplos, setVerEjemplos] = useState(false);
   const [ejemplo, setEjemplo] = useState(false); // viendo una app de ejemplo (no la suya)
+  const nombrePedido = useRef(false);
+  const extrasPrevios = useRef(false); // Hermes v2 ya trae rentas/entregas en el perfil
   const dict = useDictation((t) => setInput(t)); // lo dictado queda en el campo para que lo revises antes de enviar
   const userTurns = hist.filter((h) => h.role === 'user').length;
   const pregunta = [...hist].reverse().find((h) => h.role === 'assistant')?.content ?? '';
   const ops = loading ? null : opciones(pregunta, asking, userTurns);
   // Hermes × Pey: si el negocio entrega pedidos o trabajos, se enciende el cobro CoDi con Pey (ai/pey.ts)
   const conUI = (p0: BusinessProfile, h: ChatTurn[] = []) => { const p = activarCobroEntrega(p0, textoUsuario(h)); return { ...p, ui: configurar(p, h) }; };
-  const textoUsuario = (h: ChatTurn[]) => h.filter((x) => x.role === 'user').map((x) => x.content).join(' ');
+  const textoUsuario = (h: ChatTurn[]) => h.filter((x) => x.role === 'user').map((x) => x.content).join('. ');
 
   useEffect(() => { setSel([]); if (pregunta) speak(pregunta); }, [pregunta]);
 
@@ -73,6 +77,11 @@ export default function InterviewScreen({ onDone }: { onDone?: () => void }) {
 
   // Agente 2 · Configurador: completa lo que Hermes no preguntó (rentas, entregas a domicilio, meta) y arma la app
   function siguientePaso(p: BusinessProfile, h: ChatTurn[], yaPreguntoExtras: boolean) {
+    // Si eligió una tarjeta de giro, Hermes todavía no sabe cómo se llama el negocio: se pregunta (una sola vez)
+    if (p.business_name === SIN_NOMBRE && !nombrePedido.current) {
+      nombrePedido.current = true;
+      setPending(p); setAsking('nombre'); setHist([...h, { role: 'assistant', content: '¿Cómo se llama tu negocio?' }]); return;
+    }
     const ex = detectarExtras(textoUsuario(h));
     if (!yaPreguntoExtras && ex.rentals == null && ex.delivery == null) {
       setPending(p); setAsking('extras'); setHist([...h, { role: 'assistant', content: PREGUNTA_EXTRAS }]); return;
@@ -86,6 +95,7 @@ export default function InterviewScreen({ onDone }: { onDone?: () => void }) {
   async function send(text?: string) {
     const h = text ? [...hist, { role: 'user' as const, content: text }] : hist;
     setHist(h); setError(null); setInput('');
+    if (pending && text && asking === 'nombre') { siguientePaso({ ...pending, business_name: leerNombre(text) }, h, extrasPrevios.current); return; }
     if (pending && text && asking === 'extras') { siguientePaso(conExtras(pending, leerRespuestaExtras(text)), h, true); return; }
     if (pending && text && asking === 'meta') { setPending(null); setAsking(null); listo(conUI(pending, h)); return; }
     setLoading(true);
@@ -93,7 +103,7 @@ export default function InterviewScreen({ onDone }: { onDone?: () => void }) {
       const r: any = await interview(h);
       setModel(r.model);
       // Hermes v2 ya pregunta rentas/entregas (trae booleanos): el Configurador no repite la pregunta
-      if (r.done && r.profile) siguientePaso(conExtras(r.profile, detectarExtras(textoUsuario(h))), h, typeof r.profile.modules?.rentals === 'boolean');
+      if (r.done && r.profile) { extrasPrevios.current = typeof r.profile.modules?.rentals === 'boolean'; siguientePaso(conExtras(r.profile, detectarExtras(textoUsuario(h))), h, extrasPrevios.current); }
       else setHist([...h, { role: 'assistant', content: r.next_question }]);
     } catch (e: any) { setError(e?.message ?? 'Hermes no pudo continuar.'); buzz('error'); }
     finally { setLoading(false); }
@@ -123,7 +133,7 @@ export default function InterviewScreen({ onDone }: { onDone?: () => void }) {
     onListo={async () => { await setProfile(perfilPendiente, model); onDone?.(); }} />;
 
   if (draft) return <ProfileReview profile={draft} model={model} ejemplo={ejemplo} onSalirEjemplo={() => { setDraft(null); setEjemplo(false); setModel(''); }}
-    onRestart={() => { setDraft(null); setEjemplo(false); setPending(null); setAsking(null); setHist([]); setTimeout(() => send(), 0); }}
+    onRestart={() => { nombrePedido.current = false; setDraft(null); setEjemplo(false); setPending(null); setAsking(null); setHist([]); setTimeout(() => send(), 0); }}
     onConfirm={async (p) => { if (!useStore.getState().titular) { setPerfilPendiente(p); return; } await setProfile(p, model); buzz('ok'); onDone?.(); }} />;
 
   if (armando) return (
@@ -198,7 +208,7 @@ export default function InterviewScreen({ onDone }: { onDone?: () => void }) {
             style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
             {Array.from({ length: total }, (_, i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < actual ? C.pri : C.track }} />)}
           </View>
-          <Small style={{ fontWeight: '700' }}>{asking ? 'Último paso' : `${actual} de ~${total}`}</Small>
+          <Small style={{ fontWeight: '700' }}>{asking && asking !== 'nombre' ? 'Último paso' : `${actual} de ~${total}`}</Small>
         </Row>
 
         <View style={{ marginTop: 18, marginBottom: 16 }}>
@@ -389,7 +399,7 @@ export function ProfileReview({ profile, model, onConfirm, onRestart, ejemplo, o
       <P color={C.sub} style={{ marginTop: 4, marginBottom: 18 }}>{ejemplo
         ? 'Es una muestra con datos inventados. Pruébala o sal para que Hermes arme la tuya.'
         : 'Revisa y cambia lo que no te sirva. Todo se puede cambiar después en Ajustes.'}</P>
-      {p.missing_info?.length ? <Banner kind="warn" text={'Me faltó saber: ' + p.missing_info.join(', ')} /> : null}
+      {Array.isArray(p.missing_info) && p.missing_info.length ? <Banner kind="warn" text={'Me faltó saber: ' + p.missing_info.join(', ')} /> : null}
 
       <Seccion>TU NEGOCIO</Seccion>
       <Panel>

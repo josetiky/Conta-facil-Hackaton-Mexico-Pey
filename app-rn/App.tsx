@@ -23,6 +23,7 @@ import A11yScreen from './src/screens/A11yScreen';
 import { RegistroTitularScreen, TitularScreen } from './src/screens/TitularScreen';
 import EstadisticasScreen from './src/screens/EstadisticasScreen';
 import { CotizacionScreen, PorCobrarScreen } from './src/screens/Cotizaciones';
+import { plural } from './src/types';
 
 const Stack = createNativeStackNavigator();
 
@@ -62,7 +63,7 @@ function Tabs() {
       tabBarAllowFontScaling: false,
     }}>
       <Tab.Screen name="Inicio" component={HomeScreen} options={{ tabBarIcon: icon('home'), title: 'Inicio' }} />
-      <Tab.Screen name="Ventas" component={SalesScreen} options={{ tabBarIcon: icon('cash'), title: t.sale + 's' }} />
+      <Tab.Screen name="Ventas" component={SalesScreen} options={{ tabBarIcon: icon('cash'), title: plural(t.sale) }} />
       {p.modules.inventory
         ? <Tab.Screen name="Inventario" component={InventoryScreen} options={{ tabBarIcon: icon('box'), title: 'Inventario' }} />
         : <Tab.Screen name="Compras" component={PurchasesScreen} options={{ tabBarIcon: icon('cart'), title: t.purchase }} />}
