@@ -44,6 +44,7 @@ export default function SaleScreen({ route, navigation }: any) {
   const [pey, setPey] = useState<PeyQR | null>(null);
   const [peyState, setPeyState] = useState<PeyEstado | null>(null);
   const pagandoPey = useRef(false);
+  const lista = useRef<any>(null);
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [comprador, setComprador] = useState<string>(preset.cliente ?? cot?.cliente ?? '');
   const [busy, setBusy] = useState(false);
@@ -55,6 +56,7 @@ export default function SaleScreen({ route, navigation }: any) {
   const [pagoCot, setPagoCot] = useState<{ cot: Cotizacion; antes: number } | null>(null);
   const [ventaId, setVentaId] = useState<string | undefined>();
   const [metodoPagado, setMetodoPagado] = useState<PaymentMethod>('efectivo');
+  useEffect(() => { if (msg?.startsWith('✔')) lista.current?.scrollTo({ y: 0, animated: true }); }, [msg]);
   const poll = useRef<any>(null);
   const contingency = st.incidents.find((i) => !i.end);
   const items = modoCot ? [] : aRenglones(lineas);
@@ -202,13 +204,15 @@ export default function SaleScreen({ route, navigation }: any) {
 
   const valid = modoCot ? cotOk : amount > 0 && items.length > 0;
   return (
-    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={lista} style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
       {contingency && (
         <Card>
           <Banner text={`⚡ Contingencia activa: ${contingency.reason}`} />
           <Btn title="Ya regresaron los pagos digitales" kind="sec" onPress={() => st.closeContingency()} />
         </Card>
       )}
+      {/* El resultado del cobro va arriba: es lo primero que ve el dueño al pagarse */}
+      {msg?.startsWith('✔') ? <Banner text={msg} kind="ok" /> : null}
       {modoCot ? (!ticket ? (
         <Card>
           <H>Pago de cotización</H>
@@ -312,7 +316,7 @@ export default function SaleScreen({ route, navigation }: any) {
           <Small>Antes de registrar te pedimos confirmar: una venta registrada ya no se puede modificar.</Small>
         </Card>
       ) : null}
-      {msg && <Banner text={msg} kind={msg.startsWith('✔') ? 'ok' : 'warn'} />}
+      {msg && !msg.startsWith('✔') ? <Banner text={msg} kind="warn" /> : null}
       {ticket && (
         <Card>
           <Row><Icon name="doc" size={22} color={C.pri} /><P bold style={{ flex: 1 }}>Ticket {ticket.folio}{ticket.simulado ? ' (simulado)' : ''}</P><Amount n={ticket.monto} size={17} /></Row>
