@@ -42,6 +42,8 @@ export default function ReceiptFlowScreen({ navigation, route, manual }: any) {
   useEffect(() => { if (route?.params?.camara && !manual) pick(true); }, [route?.params?.camara]);
   useEffect(() => { if (route?.params?.galeria && !manual) pick(false); }, [route?.params?.galeria]); // «Elegir de la galería» desde Registrar surtido
 
+  useEffect(() => { if (route?.params?.ejemplo && !manual) ejemplo(); }, [route?.params?.ejemplo]); // «Probar con ticket de ejemplo»
+
   // Permisos: si iOS aún puede preguntar, sale su ventana; si ya se negó, explicamos cómo darlo y llevamos a Ajustes.
   // El acceso limitado a fotos (solo algunas) también sirve.
   async function pick(camera: boolean) {

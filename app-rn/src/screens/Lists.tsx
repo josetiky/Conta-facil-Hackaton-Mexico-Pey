@@ -333,6 +333,7 @@ function RegistrarHoja({ visible, onCerrar, navigation, compra }: { visible: boo
       {op('camera', 'indigo', 'Tomar foto a la nota', 'La app lee los productos y tú los revisas', () => navigation.navigate('Receipt', { camara: Date.now() }))}
       {op('image', 'verde', 'Elegir foto de la galería', 'Si ya le tomaste foto antes', () => navigation.navigate('Receipt', { galeria: Date.now() }))}
       {op('pen', 'oro', 'Escribirla a mano', 'Pones cada producto, cantidad y costo', () => navigation.navigate('Receipt', { manual: true }))}
+      {op('eye', 'indigo', 'Probar con ticket de ejemplo', 'Una nota de muestra, para ver cómo la lee', () => navigation.navigate('Receipt', { ejemplo: Date.now() }))}
     </Hoja>
   );
 }
