@@ -2,7 +2,7 @@
 
 **Proyecto:** Conta-facil (QuickCoti OS)
 **Camino:** Negocios que cobran y entregan
-**Repositorio:** https://github.com/josetiky/QuickCoti-OS-Hackathon2027
+**Repositorio:** https://github.com/josetiky/Conta-facil-Hackaton-Mexico-Pey (rama `entrega-final`)
 **Video (2 min):** [POR COMPLETAR: enlace]
 **Equipo:** [POR COMPLETAR: integrantes y roles]
 
