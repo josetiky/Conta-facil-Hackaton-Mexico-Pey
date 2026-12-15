@@ -9,12 +9,12 @@ export type Paleta = {
   line: string; hair: string; track: string; placeholder: string; glassBg: string; glassLine: string; glow1: string; glow2: string;
 };
 
-// A · Claro cristal (los colores de siempre + vidrio blanco y brillo índigo).
+// A · Índigo cálido: el índigo de siempre sobre fondo marfil, con cempasúchil de acento (tintes en ui.tsx).
 const claro: Paleta = {
-  bg: '#F6F8FB', card: '#FFFFFF', navy: '#13213F', text: '#1A2233', sub: '#5E6779', pri: '#4F54E5', priDark: '#3B3FC4', onPri: '#FFFFFF',
-  soft: '#ECEDFF', field: '#F1F3F8', ok: '#15803D', okBg: '#DCFCE7', warn: '#B45309', warnBg: '#FEF3C7', bad: '#B91C1C', badBg: '#FEE2E2', badFill: '#B91C1C',
-  line: '#E3E7EF', hair: 'rgba(19,33,63,0.07)', track: '#E5E7EB', placeholder: '#8A93A6',
-  glassBg: 'rgba(255,255,255,0.62)', glassLine: 'rgba(255,255,255,0.95)', glow1: '#8B8FF5', glow2: '#C4B5FD',
+  bg: '#F7F5F0', card: '#FFFFFF', navy: '#17203A', text: '#1E2536', sub: '#5A6275', pri: '#4B4FD6', priDark: '#3A3EB8', onPri: '#FFFFFF',
+  soft: '#ECEBFB', field: '#F1EFEA', ok: '#13795B', okBg: '#DDF3EA', warn: '#9A5300', warnBg: '#FDF0D8', bad: '#B91C1C', badBg: '#FEE2E2', badFill: '#B91C1C',
+  line: '#E2DED3', hair: 'rgba(23,32,58,0.07)', track: '#E8E4DA', placeholder: '#857F73',
+  glassBg: 'rgba(255,255,255,0.66)', glassLine: 'rgba(255,255,255,0.95)', glow1: '#8B8FF5', glow2: '#F2C879',
 };
 // B · Oscuro premium: azul marino casi negro, marfil y champaña.
 const oscuro: Paleta = {

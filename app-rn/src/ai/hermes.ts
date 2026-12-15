@@ -53,7 +53,7 @@ function mockProfile(h: ChatTurn[]): BusinessProfile {
     p.intake_modes = ['voice', 'handwritten_note_photo', 'manual'];
   } else {
     p.giro = revende ? 'tienda_abarrotes' : 'otro'; p.modules.inventory = revende;
-    p.terminology = { item: 'Producto', items: 'Productos', stock: 'Existencias', purchase: 'Surtido', sale: 'Venta' };
+    p.terminology = { item: 'Producto', items: 'Productos', stock: 'Existencias', purchase: 'Inventario', sale: 'Venta' };
     p.intake_modes = ['supplier_ticket_photo', 'handwritten_note_photo', 'manual'];
     p.suppliers = ['Bimbo', 'Coca-Cola', 'Sabritas', 'Lala'].filter((s) => t.includes(s.toLowerCase()));
   }

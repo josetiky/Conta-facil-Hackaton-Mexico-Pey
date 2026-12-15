@@ -2,10 +2,10 @@
 // acento índigo) + accesibilidad: tamaño de letra ajustable, alto contraste, botones grandes (modo sencillo),
 // nombres y roles para VoiceOver, avisos que no dependen solo del color.
 import React from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Switch, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Icon, setIconColor, type IconName } from './icons';
 import { PALETAS, elegirPaleta, modoVidrio, type Paleta } from './tema';
 import { buzz, moneyA11y, stripEmoji, type A11y } from './a11y';
@@ -95,7 +95,121 @@ export function Screen({ children, scroll = true, padTop = true, teclado = false
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Fondo />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={pad} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets={teclado}>{children}</ScrollView>
+      {padTop ? <BarraEstado /> : null}
     </View>
+  );
+}
+
+/** Fondo detrás de la hora y la batería: al hacer scroll el contenido ya no se encima con la barra de estado. */
+export function BarraEstado() {
+  const ins = useSafeAreaInsets();
+  return <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+    style={{ position: 'absolute', top: 0, left: 0, right: 0, height: ins.top, backgroundColor: C.bg }} />;
+}
+
+// ─── Tintes de color para íconos (índigo, cempasúchil, verde, coral) ───
+export type Tinte = 'indigo' | 'oro' | 'verde' | 'coral';
+const TINTES_CLARO: Record<Tinte, [string, string]> = { indigo: ['#ECEBFB', '#4B4FD6'], oro: ['#FDF0D6', '#8A5200'], verde: ['#DDF3EA', '#13795B'], coral: ['#FDE6E1', '#B23A26'] };
+const TINTES_OSCURO: Record<Tinte, [string, string]> = { indigo: ['#262C40', '#C9CBFF'], oro: ['#33270A', '#FBBF24'], verde: ['#0F2E1D', '#4ADE80'], coral: ['#3A1414', '#F87171'] };
+/** Fondo y color de un ícono con tinte. Con alto contraste todos usan el acento (sin depender del color). */
+export function tinte(k: Tinte): { fondo: string; color: string } {
+  if (T.hc) return { fondo: C.soft, color: C.pri };
+  const [fondo, color] = (T.dark ? TINTES_OSCURO : TINTES_CLARO)[k];
+  return { fondo, color };
+}
+/** Ícono en círculo de color. */
+export function IconoTinte({ name, tint = 'indigo', size = 38 }: { name: IconName; tint?: Tinte; size?: number }) {
+  const t = tinte(tint);
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: t.fondo, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={name} size={size * 0.5} color={t.color} strokeWidth={2.2} />
+    </View>
+  );
+}
+
+/** Logo de Hermes: burbuja de plática con ala de cempasúchil (Hermes, el mensajero). */
+export function HermesLogo({ size = 52 }: { size?: number }) {
+  const cuerpo = T.hc ? C.navy : C.pri;
+  const ojos = T.hc ? C.bg : C.onPri;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 48 48" accessible={false}>
+      <Rect x="3" y="11" width="32" height="25" rx="9" fill={cuerpo} />
+      <Path d="M11 34v9l9-8z" fill={cuerpo} />
+      <Path d="M31 13c3-7 9-10 15-10-1.5 3.5-4 6-7.5 7 3 0 5.5.8 7.5 2-3 2.6-6.5 3.4-10 2.6 1.8 1 2.8 2.2 3.4 3.8-3.6.6-6.6-.4-8.4-2.4z" fill={T.hc ? C.pri : '#F2A93B'} />
+      <Circle cx="12" cy="23.5" r="2.4" fill={ojos} /><Circle cx="19" cy="23.5" r="2.4" fill={ojos} /><Circle cx="26" cy="23.5" r="2.4" fill={ojos} />
+    </Svg>
+  );
+}
+
+/** Título chico de sección (TU NEGOCIO, TU META…). */
+export const Seccion = ({ children }: { children: string }) => (
+  <Text accessibilityRole="header" maxFontSizeMultiplier={MAXF} style={{ fontSize: fs(13), fontWeight: '800', letterSpacing: 0.6, color: C.sub, marginBottom: 8, marginTop: 6, marginHorizontal: 4 }}>{children}</Text>
+);
+
+/** Panel blanco con sombra suave (en alto contraste, con borde). */
+export const Panel = ({ children, style }: { children: React.ReactNode; style?: ViewStyle }) => (
+  <View style={[{ backgroundColor: C.card, borderRadius: 18, marginBottom: 14, borderWidth: T.hc ? T.border : 0, borderColor: C.line,
+    shadowColor: '#17203A', shadowOpacity: T.hc || T.dark ? 0 : 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }, style]}>{children}</View>
+);
+
+/** Control segmentado de iOS (dos o tres partes de una misma pantalla), con semántica de pestañas para VoiceOver. */
+export function Segmentos<V extends string>({ opciones, valor, onChange, label }: { opciones: { v: V; label: string }[]; valor: V; onChange: (v: V) => void; label: string }) {
+  return (
+    <View accessibilityRole="tablist" accessibilityLabel={label} style={{ flexDirection: 'row', backgroundColor: T.hc ? C.card : T.dark ? C.field : '#EEEBE4', borderRadius: 12, padding: 3, marginBottom: 14,
+      borderWidth: T.hc ? 2 : 0, borderColor: C.navy }}>
+      {opciones.map((o) => {
+        const on = o.v === valor;
+        return (
+          <Pressable key={o.v} accessibilityRole="tab" accessibilityLabel={o.label} accessibilityState={{ selected: on }} onPress={() => { buzz('tap'); onChange(o.v); }}
+            style={{ flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6,
+              backgroundColor: on ? (T.hc ? C.pri : C.card) : 'transparent', shadowColor: '#000', shadowOpacity: on && !T.hc ? 0.12 : 0, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }}>
+            <Text maxFontSizeMultiplier={1.4} numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: fs(15), fontWeight: '700', color: on && T.hc ? C.onPri : C.navy }}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Fila de menú (pestaña Más): ícono de color, título, detalle y flecha. */
+export function FilaMenu({ icon, tint = 'indigo', titulo, detalle, onPress, peligro, primera }:
+  { icon: IconName; tint?: Tinte; titulo: string; detalle?: string; onPress: () => void; peligro?: boolean; primera?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={[titulo, detalle].filter(Boolean).join('. ')} onPress={() => { buzz('tap'); onPress(); }}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingHorizontal: 16, paddingVertical: 8, opacity: pressed ? 0.7 : 1,
+        borderTopWidth: primera ? 0 : T.border, borderColor: C.line })}>
+      {peligro ? (
+        <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: C.badBg, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={16} color={C.bad} strokeWidth={2.2} /></View>
+      ) : <IconoTinte name={icon} tint={tint} size={32} />}
+      <View style={{ flex: 1 }}>
+        <Text maxFontSizeMultiplier={1.5} style={{ fontSize: fs(16), fontWeight: '700', color: peligro ? C.bad : C.navy }}>{titulo}</Text>
+        {detalle ? <Small>{detalle}</Small> : null}
+      </View>
+      <Icon name="chevron" size={16} color={C.sub} />
+    </Pressable>
+  );
+}
+
+/** Hoja que sube desde abajo (como las de iOS): ejemplos, plática con Hermes. */
+export function Hoja({ visible, titulo, onCerrar, children }: { visible: boolean; titulo: string; onCerrar: () => void; children: React.ReactNode }) {
+  const ins = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onCerrar}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(15,20,40,0.4)' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onCerrar} style={{ flex: 1 }} />
+        <View accessibilityViewIsModal style={{ backgroundColor: C.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 10, paddingBottom: ins.bottom + 20, maxHeight: '85%',
+          borderWidth: T.hc ? T.border : 0, borderColor: C.line }}>
+          <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: C.line, marginBottom: 8 }} />
+          <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ flex: 1, fontSize: fs(22), fontWeight: '900', color: C.navy }}>{titulo}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Listo, cerrar" onPress={onCerrar} style={{ minHeight: 44, justifyContent: 'center', paddingLeft: 12 }}>
+              <Text maxFontSizeMultiplier={1.4} style={{ fontSize: fs(17), fontWeight: '700', color: T.hc ? C.priDark : C.pri }}>Listo</Text>
+            </Pressable>
+          </Row>
+          <ScrollView keyboardShouldPersistTaps="handled">{children}</ScrollView>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -181,17 +295,21 @@ export const Field = (p: TextInputProps & { label?: string; warn?: boolean; hint
 );
 
 /** Interruptor accesible: toda la fila se toca y VoiceOver la anuncia como "interruptor, activado". */
-export function ToggleRow({ label, value, onChange, hint, disabled }: { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string; disabled?: boolean }) {
+export function ToggleRow({ label, value, onChange, hint, disabled, icon, tint, style }:
+  { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string; disabled?: boolean; icon?: IconName; tint?: Tinte; style?: ViewStyle }) {
   return (
     <Pressable accessibilityRole="switch" accessibilityLabel={stripEmoji(label)} accessibilityHint={hint} accessibilityState={{ checked: value, disabled: !!disabled }}
       disabled={disabled} onPress={() => { buzz('tap'); onChange(!value); }}
-      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, minHeight: 52, gap: 12 }}>
+      style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, minHeight: 52, gap: 12 }, style]}>
+      {icon ? <IconoTinte name={icon} tint={tint} size={34} /> : null}
       <View style={{ flex: 1 }}>
-        <P>{label}</P>
+        <P bold={!!icon}>{label}</P>
         {hint ? <Small>{hint}</Small> : null}
       </View>
       <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <Switch value={value} onValueChange={(v) => { buzz('tap'); onChange(v); }} disabled={disabled} trackColor={{ true: C.pri, false: T.hc ? '#6B7280' : T.dark ? '#4A5572' : '#D1D5DB' }} />
+        <Switch value={value} onValueChange={(v) => { buzz('tap'); onChange(v); }} disabled={disabled}
+          // Apagado con suficiente contraste contra la tarjeta blanca (3:1); en iOS el fondo apagado es ios_backgroundColor
+          trackColor={{ true: C.pri, false: T.hc ? '#6B7280' : T.dark ? '#4A5572' : '#958F83' }} ios_backgroundColor={T.hc ? '#6B7280' : T.dark ? '#4A5572' : '#958F83'} />
       </View>
     </Pressable>
   );

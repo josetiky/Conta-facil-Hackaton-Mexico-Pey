@@ -9,5 +9,5 @@ export const AVISO_CORTO: string[] = [
   'Para qué: identificarte como titular del negocio dentro de la app y saber a qué cuenta CLABE se depositaría lo que cobras (en este prototipo los cobros son simulados). No los usamos para publicidad ni para hacer perfiles, y no los compartimos.',
   'Dónde quedan: cifrados en el llavero (Keychain) de este iPhone y solo en este dispositivo. No se sincronizan con iCloud, no se envían a ningún servidor y no pasan por Hermes (la IA). El QR y el ticket solo muestran los últimos 4 dígitos de tu CLABE.',
   'Tus derechos ARCO: en Ajustes → Mis datos puedes verlos (acceso), corregirlos (rectificación) y borrarlos (cancelación). Borrarlos también retira tu consentimiento, y puedes oponerte a su uso dejando de usar esta función.',
-  'Al activar "Acepto" das tu consentimiento expreso, que la ley pide para datos financieros como la CLABE. Si este aviso cambia, lo publicaremos en la ficha del proyecto y en la app.',
+  'Al tocar "Acepto y continuar" das tu consentimiento expreso, que la ley pide para datos financieros como la CLABE. Si este aviso cambia, lo publicaremos en la ficha del proyecto y en la app.',
 ];

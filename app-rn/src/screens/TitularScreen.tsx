@@ -1,9 +1,9 @@
 // Registro del titular: aviso de privacidad → formulario. Los datos van directo al llavero (Keychain) del iPhone:
 // nunca pasan por Hermes/LLM, ni por la bitácora SHA-256, ni por AsyncStorage, y no se leen en voz alta.
 import React, { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
-import { Banner, Btn, C, Card, Field, P, PageHeader, Row, Screen, Small, ToggleRow, fs } from '../ui';
-import { Icon } from '../icons';
+import { Alert, Pressable, Text, View } from 'react-native';
+import { Banner, Btn, C, Card, Field, P, PageHeader, Row, Screen, Small, T, fs, tinte, type Tinte } from '../ui';
+import { Icon, type IconName } from '../icons';
 import { announce, buzz } from '../a11y';
 import { useStore } from '../store';
 import { borrarTitular, guardarTitular } from '../titular/secure';
@@ -11,6 +11,14 @@ import { FALTA_MODULO_SEGURO } from '../titular/almacen';
 import { AVISO_CORTO, AVISO_VERSION } from '../titular/aviso';
 import { DEMO_TITULAR, armarTitular, mascaraCLABE, mascaraCURP, mascaraTel, normCURP, soloDigitos, validarTitular, type ErroresTitular, type Titular } from '../titular/valida';
 import type { LedgerEntry } from '../types';
+
+// Primera capa del aviso (lo esencial). El texto completo sigue en titular/aviso.ts.
+const RESUMEN_AVISO: { titulo: string; texto: string; icon: IconName; tint: Tinte }[] = [
+  { titulo: 'Qué pedimos', texto: 'Nombre, CURP, CLABE y, si quieres, teléfono.', icon: 'user', tint: 'indigo' },
+  { titulo: 'Para qué', texto: 'Saber a dónde llegan tus cobros. Nunca para publicidad.', icon: 'target', tint: 'oro' },
+  { titulo: 'Dónde quedan', texto: 'Cifrados solo en este iPhone. Ni servidor ni IA.', icon: 'lock', tint: 'verde' },
+  { titulo: 'Tus derechos', texto: 'Velos, corrígelos o bórralos en Ajustes → Mis datos.', icon: 'pen', tint: 'coral' },
+];
 
 const NOMBRE_CAMPO: Record<keyof ErroresTitular, string> = { nombre: 'nombre', curp: 'CURP', clabe: 'CLABE', telefono: 'teléfono' };
 
@@ -33,10 +41,13 @@ export function TitularForm({ modo, onListo, onCancelar, demo, textoGuardar }: P
   const clabeLegada = useStore((s) => s.clabeLegada);
   const editar = modo === 'editar';
   const [paso, setPaso] = useState<'aviso' | 'datos'>(editar ? 'datos' : 'aviso');
-  const [acepto, setAcepto] = useState(false);
-  const [nombre, setNombre] = useState(editar ? previo?.nombre ?? '' : '');
-  const [curp, setCurp] = useState(editar ? previo?.curp ?? '' : '');
-  const [clabe, setClabe] = useState(editar ? previo?.clabe ?? '' : clabeLegada);
+  const [, setAcepto] = useState(false);
+  const [completo, setCompleto] = useState(false); // aviso completo desplegado
+  // En un ejemplo los datos se llenan solos con datos ficticios: la persona no tiene que escribir nada
+  const ejemplo = !!demo && !editar;
+  const [nombre, setNombre] = useState(editar ? previo?.nombre ?? '' : ejemplo ? DEMO_TITULAR.nombre : '');
+  const [curp, setCurp] = useState(editar ? previo?.curp ?? '' : ejemplo ? DEMO_TITULAR.curp : '');
+  const [clabe, setClabe] = useState(editar ? previo?.clabe ?? '' : ejemplo ? DEMO_TITULAR.clabe : clabeLegada);
   const [tel, setTel] = useState(editar ? previo?.telefono ?? '' : '');
   const [intentado, setIntentado] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -76,22 +87,48 @@ export function TitularForm({ modo, onListo, onCancelar, demo, textoGuardar }: P
     announce('Se llenaron datos ficticios de demostración.');
   }
 
+  // Aviso en capas: arriba lo esencial en 4 mosaicos; el aviso completo se despliega abajo. Aceptar es un toque explícito.
   if (paso === 'aviso') return (
     <Screen padTop={!editar}>
-      <PageHeader title="Aviso de privacidad" subtitle="Antes de pedirte tus datos, esto es lo que hacemos con ellos." />
-      <Banner kind="info" text="Tus datos se guardan cifrados solo en este iPhone. No los ve Hermes ni ningún servidor." />
-      <Card>{AVISO_CORTO.map((t, i) => <P key={i} style={{ marginBottom: 10 }}>{t}</P>)}</Card>
-      <Card><ToggleRow label="He leído y acepto el aviso de privacidad" value={acepto} onChange={setAcepto} hint="Es obligatorio para continuar" /></Card>
-      <Btn title="Continuar" icon="chevron" disabled={!acepto} hint={acepto ? undefined : 'Primero acepta el aviso de privacidad'}
-        onPress={() => { setPaso('datos'); announce('Formulario de tus datos'); }} />
+      <Row style={{ gap: 14, marginBottom: 10 }}>
+        <View style={{ width: 60, height: 60, borderRadius: 20, backgroundColor: C.pri, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="shield" size={30} color={T.hc ? C.onPri : '#F2A93B'} strokeWidth={2.2} />
+        </View>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ flex: 1, fontSize: fs(30), fontWeight: '900', color: C.navy, letterSpacing: -0.8 }}>Tus datos, seguros</Text>
+      </Row>
+      <P color={C.sub} style={{ marginBottom: 16 }}>Para cobrar con CoDi necesitamos saber a qué cuenta llega tu dinero. Esto es lo importante:</P>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+        {RESUMEN_AVISO.map((r) => {
+          const t = tinte(r.tint);
+          return (
+            <View key={r.titulo} accessible accessibilityLabel={`${r.titulo}: ${r.texto}`}
+              style={{ width: T.simple ? '100%' : '48.5%', backgroundColor: t.fondo, borderRadius: 20, padding: 14, marginBottom: 10, gap: 8, borderWidth: T.hc ? T.border : 0, borderColor: C.line }}>
+              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name={r.icon} size={18} color={t.color} strokeWidth={2.2} />
+              </View>
+              <Text maxFontSizeMultiplier={1.5} style={{ fontSize: fs(16), fontWeight: '800', color: C.navy }}>{r.titulo}</Text>
+              <Text maxFontSizeMultiplier={1.7} style={{ fontSize: fs(13.5), lineHeight: fs(13.5) * 1.35, color: C.text }}>{r.texto}</Text>
+            </View>
+          );
+        })}
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Leer el aviso de privacidad completo" accessibilityState={{ expanded: completo }}
+        onPress={() => { buzz('tap'); setCompleto(!completo); }} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: 4 }}>
+        <Text maxFontSizeMultiplier={1.5} style={{ fontSize: fs(15), fontWeight: '700', color: T.hc ? C.priDark : C.pri }}>Leer el aviso de privacidad completo</Text>
+        <View style={{ transform: [{ rotate: completo ? '90deg' : '0deg' }] }}><Icon name="chevron" size={16} color={T.hc ? C.priDark : C.pri} /></View>
+      </Pressable>
+      {completo ? <Card>{AVISO_CORTO.map((t, i) => <P key={i} style={{ marginBottom: 10 }}>{t}</P>)}</Card> : null}
+      <Btn title="Acepto y continuar" icon="check" style={{ marginTop: 8 }} hint="Das tu consentimiento expreso para guardar tus datos en este iPhone"
+        onPress={() => { setAcepto(true); setPaso('datos'); announce('Formulario de tus datos'); }} />
       {onCancelar ? <Btn title="Regresar" kind="ghost" onPress={onCancelar} /> : null}
+      <Small style={{ textAlign: 'center', marginTop: 4 }}>Al tocar «Acepto y continuar» das tu consentimiento expreso. Prototipo: los cobros son simulados.</Small>
     </Screen>
   );
 
   return (
     <Screen padTop={!editar} teclado>
       <PageHeader title={editar ? 'Mis datos' : 'Tus datos'} subtitle="Nombre, CURP y CLABE son obligatorios. El teléfono es opcional." />
-      {esDemo ? <Banner kind="warn" text="DEMO · Datos ficticios de demostración. No pertenecen a nadie." /> : null}
+      {esDemo ? <Banner kind="warn" text={ejemplo ? 'EJEMPLO · Ya llenamos estos datos con datos ficticios que no pertenecen a nadie. Solo toca el botón de abajo.' : 'DEMO · Datos ficticios de demostración. No pertenecen a nadie.'} /> : null}
       {falla ? <Banner kind="bad" text={falla} /> : null}
       <Card>
         <Campo label="Nombre completo" value={nombre} onChangeText={setNombre} autoCapitalize="words" autoCorrect={false}
@@ -109,7 +146,7 @@ export function TitularForm({ modo, onListo, onCancelar, demo, textoGuardar }: P
         <Small style={{ flex: 1 }}>Se guardan cifrados solo en este iPhone. Puedes verlos, corregirlos o borrarlos en Ajustes → Mis datos.</Small>
       </Row>
       <Btn title={textoGuardar ?? (editar ? 'Guardar cambios' : 'Guardar y continuar')} icon="check" loading={guardando} onPress={guardar} />
-      {demo ? <Btn title="Usar datos DEMO (ficticios)" kind="sec" icon="sparkles" onPress={usarDemo} hint="Llena nombre, CURP y CLABE ficticios que pasan la validación" /> : null}
+      {demo && !esDemo ? <Btn title="Usar datos DEMO (ficticios)" kind="sec" icon="sparkles" onPress={usarDemo} hint="Llena nombre, CURP y CLABE ficticios que pasan la validación" /> : null}
       {editar
         ? (onCancelar ? <Btn title="Cancelar" kind="ghost" onPress={onCancelar} /> : null)
         : <Btn title="Regresar al aviso" kind="ghost" onPress={() => setPaso('aviso')} />}

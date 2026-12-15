@@ -16,7 +16,8 @@ import InterviewScreen from './src/screens/InterviewScreen';
 import ReceiptFlowScreen from './src/screens/ReceiptFlowScreen';
 import SaleScreen from './src/screens/SaleScreen';
 import { HomeScreen, InventoryScreen, PurchasesScreen, QuotesScreen, SalesScreen } from './src/screens/Lists';
-import { AssistantScreen, AuditScreen, SettingsScreen } from './src/screens/More';
+import { AssistantScreen, AuditScreen, MasScreen, MisDatosScreen, SettingsScreen } from './src/screens/More';
+import AyudaScreen from './src/screens/Ayuda';
 import { DeliveriesScreen, RentalsScreen } from './src/screens/Extras';
 import A11yScreen from './src/screens/A11yScreen';
 import { RegistroTitularScreen, TitularScreen } from './src/screens/TitularScreen';
@@ -28,7 +29,7 @@ const Stack = createNativeStackNavigator();
 /** Compras con foto dentro de una red de seguridad: si algo truena al leer el ticket, mensaje y opciones (no se cierra la app). */
 function ReceiptSeguro(props: any) {
   const [vez, setVez] = useState(0);
-  const [manual, setManual] = useState(false);
+  const [manual, setManual] = useState(!!props.route?.params?.manual); // «Escribirla a mano» desde Registrar surtido
   return (
     <Atrapa key={vez} titulo="No pude leer este ticket" mensaje="Algo falló al leer la foto y no se guardó nada. Intenta con otra foto o captúralo a mano."
       textoReintentar="Intentar con otra foto" onReintentar={() => { setManual(false); setVez((v) => v + 1); }}
@@ -46,7 +47,8 @@ function Tabs() {
   const t = p.terminology;
   const ins = useSafeAreaInsets();
   const alto = T.simple ? 72 : 64;
-  // Máximo 5 pestañas (más se vuelve difícil de tocar y de leer): Cotizar, Rentas y Entregas viven en Inicio.
+  // Máximo 5 pestañas: Inicio, Ventas (cobradas y por cobrar), Inventario (existencias y surtido) o Compras, Hermes y Más.
+  // Cotizar, Rentas y Entregas viven en Inicio; lo que antes estaba en las tres rayitas ahora está en Más.
   return (
     <Tab.Navigator id="tabs" safeAreaInsets={{ bottom: 0 }} screenOptions={{
       headerShown: false,
@@ -61,9 +63,11 @@ function Tabs() {
     }}>
       <Tab.Screen name="Inicio" component={HomeScreen} options={{ tabBarIcon: icon('home'), title: 'Inicio' }} />
       <Tab.Screen name="Ventas" component={SalesScreen} options={{ tabBarIcon: icon('cash'), title: t.sale + 's' }} />
-      <Tab.Screen name="Compras" component={PurchasesScreen} options={{ tabBarIcon: icon('cart'), title: t.purchase }} />
-      {p.modules.inventory && <Tab.Screen name="Inventario" component={InventoryScreen} options={{ tabBarIcon: icon('box'), title: t.stock }} />}
+      {p.modules.inventory
+        ? <Tab.Screen name="Inventario" component={InventoryScreen} options={{ tabBarIcon: icon('box'), title: 'Inventario' }} />
+        : <Tab.Screen name="Compras" component={PurchasesScreen} options={{ tabBarIcon: icon('cart'), title: t.purchase }} />}
       <Tab.Screen name="Asistente" component={AssistantScreen} options={{ tabBarIcon: icon('sparkles'), title: 'Hermes', tabBarAccessibilityLabel: 'Hermes, asistente por voz' }} />
+      <Tab.Screen name="Mas" component={MasScreen} options={{ tabBarIcon: icon('menu'), title: 'Más', tabBarAccessibilityLabel: 'Más: estadísticas, ayuda, ajustes' }} />
     </Tab.Navigator>
   );
 }
@@ -113,8 +117,11 @@ export default function App() {
               <Stack.Screen name="Cotizar" component={QuotesScreen} options={{ title: 'Cotizar' }} />
               <Stack.Screen name="Rentas" component={RentalsScreen} options={{ title: 'Rentas' }} />
               <Stack.Screen name="Entregas" component={DeliveriesScreen} options={{ title: 'Entregas a domicilio' }} />
-              <Stack.Screen name="Audit" component={AuditScreen} options={{ title: 'Cumplimiento' }} />
-              <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Ajustes y modelos de IA' }} />
+              <Stack.Screen name="Audit" component={AuditScreen} options={{ title: 'Seguridad de tus registros' }} />
+              <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Ajustes' }} />
+              <Stack.Screen name="Ayuda" component={AyudaScreen} options={{ title: 'Ayuda' }} />
+              <Stack.Screen name="MisDatos" component={MisDatosScreen} options={{ title: 'Mis datos' }} />
+              {profile.modules.inventory ? <Stack.Screen name="Compras" component={PurchasesScreen} options={{ title: profile.terminology.purchase }} /> : null}
               <Stack.Screen name="A11y" component={A11yScreen} options={{ title: 'Accesibilidad' }} />
               <Stack.Screen name="Titular" component={TitularScreen} options={{ title: 'Mis datos' }} />
               <Stack.Screen name="Estadisticas" component={EstadisticasScreen} options={{ title: 'Estadísticas' }} />

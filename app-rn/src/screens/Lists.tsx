@@ -9,27 +9,40 @@ import { Icon, type IconName } from '../icons';
 import { buzz, moneyA11y, speak } from '../a11y';
 import { periodoDeMeta, rangoPeriodo, resumen } from '../estadisticas';
 import { estimarImpuestos } from '../impuestos';
-import { porCobrar, totalPorCobrar } from '../cotizacion';
+import { abierta, porCobrar, totalPorCobrar } from '../cotizacion';
 import { aRenglones, totalRenglones } from '../venta';
 import { FilaCotizacion } from './Cotizaciones';
 import {
-  Amount, Banner, Btn, C, Card, Field, fs, H, IconButton, LineasEditor, lineasValidas, ListRow, nuevaLinea, P, PageHeader, Vidrio,
-  ProgressBar, Row, Screen, Small, T, Tile, type Linea,
+  Amount, Banner, Btn, C, Card, Field, fs, H, Hoja, IconButton, IconoTinte, LineasEditor, lineasValidas, ListRow, nuevaLinea, P, PageHeader, Panel, Vidrio,
+  ProgressBar, Row, Screen, Segmentos, Small, T, Tile, tinte, type Linea,
 } from '../ui';
+import { FranjaEjemplo } from './Ejemplo';
 
 const hora = (iso: string) => new Date(iso).toLocaleString('es-MX', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** Botón principal de Inicio (Compras / Ventas): grande, con ícono y texto, apto para VoiceOver. */
-function BotonGrande({ icon, titulo, sub, hint, onPress }: { icon: IconName; titulo: string; sub: string; hint: string; onPress: () => void }) {
+function BotonGrande({ icon, titulo, sub, hint, onPress, claro }: { icon: IconName; titulo: string; sub: string; hint: string; onPress: () => void; claro?: boolean }) {
+  if (claro) return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${titulo}. ${sub}`} accessibilityHint={hint} onPress={() => { buzz('tap'); onPress(); }}
+      style={({ pressed }) => ({ flex: T.simple ? undefined : 1, minHeight: T.simple ? 120 : 140, borderRadius: 24, padding: 16, justifyContent: 'space-between',
+        backgroundColor: C.card, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }], borderWidth: T.hc ? 3 : 0, borderColor: C.navy,
+        shadowColor: '#17203A', shadowOpacity: T.hc || T.dark ? 0 : 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } })}>
+      <IconoTinte name={icon} tint="oro" size={44} />
+      <View>
+        <Text maxFontSizeMultiplier={1.4} style={{ fontSize: fs(22), fontWeight: '900', color: C.navy }}>{titulo}</Text>
+        <Text maxFontSizeMultiplier={1.4} style={{ fontSize: fs(13.5), fontWeight: '600', color: C.sub, marginTop: 2 }}>{sub}</Text>
+      </View>
+    </Pressable>
+  );
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${titulo}. ${sub}`} accessibilityHint={hint} onPress={() => { buzz('tap'); onPress(); }}
-      style={({ pressed }) => ({ flex: T.simple ? undefined : 1, minHeight: T.simple ? 120 : 150, borderRadius: 24, padding: 16, justifyContent: 'space-between',
+      style={({ pressed }) => ({ flex: T.simple ? undefined : 1, minHeight: T.simple ? 120 : 140, borderRadius: 24, padding: 16, justifyContent: 'space-between',
         backgroundColor: C.pri, opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.98 : 1 }], borderWidth: T.hc ? 3 : 0, borderColor: C.navy,
         shadowColor: C.pri, shadowOpacity: T.glass ? 0.25 : 0, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } })}>
       <Icon name={icon} size={T.simple ? 34 : 38} color={C.onPri} strokeWidth={2.2} />
       <View>
-        <Text maxFontSizeMultiplier={1.4} style={{ fontSize: fs(23), fontWeight: '800', color: C.onPri }}>{titulo}</Text>
-        <Text maxFontSizeMultiplier={1.4} style={{ fontSize: fs(13.5), fontWeight: '600', color: C.onPri, marginTop: 2 }}>{sub}</Text>
+        <Text maxFontSizeMultiplier={1.4} style={{ fontSize: fs(22), fontWeight: '900', color: C.onPri }}>{titulo}</Text>
+        <Text maxFontSizeMultiplier={1.4} style={{ fontSize: fs(13.5), fontWeight: '600', color: C.onPri, marginTop: 2, opacity: 0.92 }}>{sub}</Text>
       </View>
     </Pressable>
   );
@@ -109,23 +122,7 @@ export function HomeScreen({ navigation }: any) {
   const imp = estimarImpuestos(st.sales, st.purchases, rangoPeriodo(per, now), st.impuestos);
   const queda = Math.round((res.saldo - imp.total) * 100) / 100;
   const pend = porCobrar(st.cotizaciones ?? []);
-  const [elegir, setElegir] = useState(false);
-
-  function menu() {
-    const ops: [string, () => void][] = [
-      ['Estadísticas', () => navigation.navigate('Estadisticas')],
-      ['Por cobrar (cotizaciones)', () => navigation.navigate('PorCobrar')],
-      ...(prof.modules.quotes || prof.modules.rentals ? [['Cotizar', () => navigation.navigate('Cotizar')] as [string, () => void]] : []),
-      ...(prof.modules.rentals ? [['Rentas', () => navigation.navigate('Rentas')] as [string, () => void]] : []),
-      ...(prof.modules.delivery ? [['Entregas a domicilio', () => navigation.navigate('Entregas')] as [string, () => void]] : []),
-      ['Accesibilidad', () => navigation.navigate('A11y')],
-      ['Ajustes y modelos de IA', () => navigation.navigate('Settings')],
-      ['Cumplimiento y bitácora', () => navigation.navigate('Audit')],
-      ['Volver a entrevistarme con Hermes', () => navigation.navigate('Interview')],
-    ];
-    if (Platform.OS === 'ios') ActionSheetIOS.showActionSheetWithOptions({ title: prof.business_name, options: [...ops.map((o) => o[0]), 'Cancelar'], cancelButtonIndex: ops.length }, (i) => ops[i]?.[1]());
-    else Alert.alert('Menú', undefined, [...ops.map(([text, onPress]) => ({ text, onPress })), { text: 'Cancelar', style: 'cancel' as const }]);
-  }
+  const [verCalculo, setVerCalculo] = useState(false);
 
   const TILES: Partial<Record<HomeCard, { icon: IconName; title: string; subtitle: string; go: () => void; alert?: boolean } | null>> = {
     escaner_recibos: { icon: 'camera', title: 'Foto a nota', subtitle: `Registra tu ${t.purchase.toLowerCase()}`, go: () => navigation.navigate('Receipt') },
@@ -137,7 +134,7 @@ export function HomeScreen({ navigation }: any) {
   };
   const orden: HomeCard[] = ui.ordenTarjetasHome.filter((k) => k !== 'meta_ingresos' && k !== 'asistente');
   // Compras y Ventas son los dos botones grandes; el resto queda como accesos chicos (en el orden del Configurador).
-  const accesos = orden.filter((k) => k !== 'escaner_recibos' && k !== 'cobro').map((k) => ({ k, d: TILES[k] })).filter((x) => !!x.d) as { k: HomeCard; d: NonNullable<(typeof TILES)[HomeCard]> }[];
+  const accesos = orden.filter((k) => k !== 'escaner_recibos' && k !== 'cobro' && k !== 'inventario').map((k) => ({ k, d: TILES[k] })).filter((x) => !!x.d) as { k: HomeCard; d: NonNullable<(typeof TILES)[HomeCard]> }[];
 
   type Mov = { id: string; date: string; icon: IconName; color: string; bg: string; title: string; sub: string; amount?: number; sign: string };
   const movs: Mov[] = [
@@ -150,8 +147,8 @@ export function HomeScreen({ navigation }: any) {
 
   return (
     <Screen>
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <IconButton icon="menu" label="Menú: accesibilidad, ajustes, cumplimiento" onPress={menu} size={48} />
+      <FranjaEjemplo />
+      <Row style={{ justifyContent: 'flex-end', alignItems: 'flex-start' }}>
         <Vidrio radius={18} style={{ paddingHorizontal: 14, paddingVertical: 10 }}>
           <View accessible accessibilityLabel={`Ventas de hoy: ${moneyA11y(s.ventas_hoy)}`} style={{ alignItems: 'flex-end' }}>
             <Text style={{ fontSize: fs(11), fontWeight: '800', color: C.sub, letterSpacing: 0.8 }}>VENTAS DE HOY</Text>
@@ -171,44 +168,46 @@ export function HomeScreen({ navigation }: any) {
       {contingencia ? <View style={{ marginTop: 14 }}><Banner kind="warn" text={`Contingencia de pagos activa: ${contingencia.reason}. Puedes cobrar en efectivo y queda registrado.`} /></View> : null}
 
       <View style={{ flexDirection: T.simple ? 'column' : 'row', gap: 12, marginTop: 18, marginBottom: 14 }}>
-        <BotonGrande icon="camera" titulo="Compras" sub="Foto a tu ticket" hint="Abre la cámara, lee el ticket y te deja revisar la compra antes de guardarla"
-          onPress={() => navigation.navigate('Receipt', { camara: Date.now() })} />
-        <BotonGrande icon="ticket" titulo="Ventas" sub="Cobra o cotiza" hint="Te pregunta si es una venta (te pagan ahora) o una cotización (te pagan después)"
-          onPress={() => setElegir(true)} />
+        <BotonGrande icon="cash" titulo={`${t.sale}s`} sub="Cobra o cotiza" hint="Abre Ventas: cobrar ahora o hacer una cotización"
+          onPress={() => navigation.navigate('Ventas', { parte: 'cobradas' })} />
+        {prof.modules.inventory
+          ? <BotonGrande icon="box" titulo="Inventario" sub={`Registra tu ${t.purchase.toLowerCase()}`} hint="Lo que tienes y lo que le compras a tu proveedor"
+            onPress={() => navigation.navigate('Inventario')} />
+          : <BotonGrande icon="camera" titulo={t.purchase} sub="Foto a la nota del proveedor" hint="Registra lo que le compras a tu proveedor"
+            onPress={() => navigation.navigate('Compras')} />}
       </View>
-      <ElegirVenta visible={elegir} onCerrar={() => setElegir(false)}
-        onVenta={() => { setElegir(false); navigation.navigate('Sale'); }}
-        onCotizacion={() => { setElegir(false); navigation.navigate('Cotizar'); }} />
 
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Row><Icon name="target" size={20} color={th.accent} /><P bold>{nombrePer}</P></Row>
-          {conMeta ? <Small>{Math.round(avance * 100)}% de tu meta</Small> : null}
+          <Row><Icon name="target" size={20} color={C.pri} /><P bold size={17}>{nombrePer}</P></Row>
+          <Pressable accessibilityRole="button" accessibilityLabel="¿Cómo se calcula?" onPress={() => { buzz('tap'); setVerCalculo(true); }}
+            style={{ minHeight: 36, paddingHorizontal: 10, borderRadius: 18, backgroundColor: C.soft, justifyContent: 'center', borderWidth: T.hc ? 2 : 0, borderColor: C.navy }}>
+            <Text maxFontSizeMultiplier={1.4} style={{ fontSize: fs(13), fontWeight: '700', color: T.hc ? C.priDark : C.pri }}>¿Cómo se calcula?</Text>
+          </Pressable>
         </Row>
         {conMeta ? (
           <View style={{ marginTop: 8 }}>
-            <ProgressBar value={avance} label={`Avance de tu meta ${ui.periodicidadMeta}`} color={th.accent} />
-            <Small style={{ marginTop: 4 }}>{money(res.ingresos)} de {money(ui.ingresoMetaMXN)}</Small>
+            <ProgressBar value={avance} label={`Avance de tu meta ${ui.periodicidadMeta}`} color={C.pri} />
+            <Small style={{ marginTop: 4 }}>{money(res.ingresos)} de tu meta de {money(ui.ingresoMetaMXN)} · {Math.round(avance * 100)}%</Small>
           </View>
         ) : null}
         <View accessible style={{ marginTop: 10 }}
-          accessibilityLabel={`${nombrePer}: ventas ${moneyA11y(res.ingresos)}, compras ${moneyA11y(res.gastos)}. Saldo ${moneyA11y(Math.abs(res.saldo))} ${aFavor ? 'a favor' : 'en contra'}.`
+          accessibilityLabel={`${nombrePer}: cobraste ${moneyA11y(res.ingresos)}, pagaste en ${t.purchase.toLowerCase()} ${moneyA11y(res.gastos)}. ${aFavor ? 'Ganaste' : 'Perdiste'} ${moneyA11y(Math.abs(res.saldo))}.`
             + (imp.calcula ? ` Impuestos estimados ${moneyA11y(imp.total)}. Te queda ${queda < 0 ? 'menos ' : ''}${moneyA11y(Math.abs(queda))}.` : '')}>
-          <Row style={{ justifyContent: 'space-between' }}><P>Ventas</P><P bold>+{money(res.ingresos)}</P></Row>
-          <Row style={{ justifyContent: 'space-between' }}><P>Compras</P><P bold>−{money(res.gastos)}</P></Row>
+          <Row style={{ justifyContent: 'space-between' }}><P>Cobraste <Text style={{ color: C.sub, fontSize: fs(13) }}>(ventas)</Text></P><P bold color={C.ok}>+{money(res.ingresos)}</P></Row>
+          <Row style={{ justifyContent: 'space-between' }}><P>Pagaste en {t.purchase.toLowerCase()}</P><P bold>−{money(res.gastos)}</P></Row>
           <View style={{ height: T.border, backgroundColor: C.line, marginVertical: 8 }} />
           <Row style={{ justifyContent: 'space-between' }}>
-            <P bold size={17}>Saldo</P>
+            <P bold size={17}>{aFavor ? 'Ganaste' : 'Perdiste'}</P>
             <Row style={{ gap: 4 }}>
               <Icon name={aFavor ? 'up' : 'down'} size={18} color={aFavor ? C.ok : C.bad} />
               <Text maxFontSizeMultiplier={1.4} style={{ fontSize: fs(19), fontWeight: '800', color: aFavor ? C.ok : C.bad }}>{money(Math.abs(res.saldo))}</Text>
-              <Text maxFontSizeMultiplier={1.4} style={{ fontSize: fs(14), fontWeight: '700', color: aFavor ? C.ok : C.bad }}>{aFavor ? 'a favor' : 'en contra'}</Text>
             </Row>
           </Row>
           {imp.calcula ? (
             <>
               <Row style={{ justifyContent: 'space-between', marginTop: 6 }}><P color={C.sub}>Impuestos estimados (IVA + ISR)</P><P bold>−{money(imp.total)}</P></Row>
-              <Row style={{ justifyContent: 'space-between' }}><P bold>Te queda</P><P bold color={queda >= 0 ? C.ok : C.bad}>{queda < 0 ? '−' : ''}{money(Math.abs(queda))}</P></Row>
+              <Row style={{ justifyContent: 'space-between' }}><P bold>Te queda después de impuestos</P><P bold color={queda >= 0 ? C.ok : C.bad}>{queda < 0 ? '−' : ''}{money(Math.abs(queda))}</P></Row>
             </>
           ) : null}
         </View>
@@ -222,21 +221,19 @@ export function HomeScreen({ navigation }: any) {
             <Small>{money(totalPorCobrar(pend))} · no suma aún</Small>
           </Row>
           {pend.slice(0, 3).map((c) => <FilaCotizacion key={c.id} c={c} onPress={() => navigation.navigate('Cotizacion', { id: c.id })} />)}
-          <Btn title={pend.length > 3 ? `Ver todas (${pend.length})` : 'Ver Por cobrar'} kind="ghost" icon="chevron" onPress={() => navigation.navigate('PorCobrar')} />
+          <Btn title={pend.length > 3 ? `Ver todas (${pend.length})` : 'Ver Por cobrar'} kind="ghost" icon="chevron" onPress={() => navigation.navigate('Ventas', { parte: 'porcobrar' })} />
         </>
       ) : null}
 
-      <Row style={{ justifyContent: 'space-between', marginTop: 8, marginBottom: 8 }}>
-        <H style={{ marginBottom: 0 }}>Movimientos</H>
-        <Small>Los más recientes</Small>
-      </Row>
+      <H style={{ marginTop: 8 }}>Lo último que registraste</H>
       {movs.length === 0
-        ? <Card><Row><Icon name="clock" size={20} color={C.sub} /><P color={C.sub} style={{ flex: 1 }}>Aún no hay movimientos. Registra tu primera operación.</P></Row></Card>
+        ? <Card><Row><Icon name="clock" size={20} color={C.sub} /><P color={C.sub} style={{ flex: 1 }}>Todavía no registras nada. Cuando cobres o guardes una nota de tu proveedor, aparecerá aquí.</P></Row></Card>
         : movs.map((m) => (
           <ListRow key={m.id} icon={m.icon} iconColor={m.color} iconBg={m.bg} title={m.title} subtitle={m.sub}
             value={m.amount != null ? `${m.sign}${money(m.amount)}` : undefined} valueA11y={m.amount != null ? moneyA11y(m.amount) : undefined}
             valueColor={m.sign === '+' ? C.ok : C.navy} />
         ))}
+      {movs.length ? <Small style={{ marginHorizontal: 4, marginBottom: 6 }}>Cada venta y cada nota de proveedor, de la más nueva a la más vieja.</Small> : null}
       {accesos.length ? (
         <>
           <H style={{ marginTop: 16 }}>Más herramientas</H>
@@ -246,67 +243,161 @@ export function HomeScreen({ navigation }: any) {
         </>
       ) : null}
       <Small style={{ textAlign: 'center', marginTop: 8 }}>IA local en tu iPhone · tus datos no salen del teléfono</Small>
+      <Hoja visible={verCalculo} titulo="¿Cómo se calcula?" onCerrar={() => setVerCalculo(false)}>
+        <P color={C.sub} style={{ marginBottom: 12 }}>No escribes nada aquí: se llena solo con lo que registras.</P>
+        <Panel style={{ padding: 14, gap: 8 }}>
+          <P><Text style={{ fontWeight: '800' }}>Cobraste</Text> = todo lo que cobras en Ventas.</P>
+          <P><Text style={{ fontWeight: '800' }}>Pagaste en {t.purchase.toLowerCase()}</Text> = las notas de tu proveedor.</P>
+          <P><Text style={{ fontWeight: '800' }}>Ganaste</Text> = cobraste − pagaste.</P>
+          <P><Text style={{ fontWeight: '800' }}>Impuestos estimados</Text> = un cálculo aproximado de IVA e ISR (RESICO). Confírmalo con tu contador. Se ajusta en Más → Ajustes.</P>
+        </Panel>
+        <Btn title="Entendido" kind="sec" onPress={() => setVerCalculo(false)} />
+      </Hoja>
     </Screen>
   );
 }
 
-export function SalesScreen({ navigation }: any) {
+/** Ventas: Cobradas (hoy) y Por cobrar (cotizaciones que aún no te pagan). */
+export function SalesScreen({ navigation, route }: any) {
   const st = useStore();
   const t = st.profile!.terminology;
+  const [parte, setParte] = useState<'cobradas' | 'porcobrar'>(route?.params?.parte === 'porcobrar' ? 'porcobrar' : 'cobradas');
+  React.useEffect(() => { if (route?.params?.parte) setParte(route.params.parte); }, [route?.params?.parte]);
   const today = new Date().toDateString();
   const list = st.sales.filter((s) => new Date(s.date).toDateString() === today).reverse();
   const tot = list.filter((s) => s.status === 'pagada').reduce((a, s) => a + s.amount, 0);
+  const pend = porCobrar(st.cotizaciones ?? []);
+  // Cotizaciones cerradas: pagadas (el cliente ya pagó todo y se volvió venta) o canceladas (el cliente ya no la quiso)
+  const cerradas = (st.cotizaciones ?? []).filter((c) => !abierta(c)).sort((a, b) => (a.actualizada < b.actualizada ? 1 : -1)).slice(0, 10);
   return (
     <Screen>
-      <PageHeader title={`${t.sale}s`} subtitle={`Hoy llevas ${money(tot)} en ${list.filter((s) => s.status === 'pagada').length} cobro(s)`} />
-      <Btn title={`Nueva ${t.sale.toLowerCase()}`} icon="plus" onPress={() => navigation.navigate('Sale')} hint="Abre la pantalla de cobro" />
-      <View style={{ height: 10 }} />
-      {list.length === 0 ? <Card><P color={C.sub}>Sin movimientos hoy.</P></Card> : list.map((s) => (
-        <ListRow key={s.id} icon={s.status === 'pagada' ? 'up' : 'alert'} iconColor={s.status === 'pagada' ? C.ok : C.bad} iconBg={s.status === 'pagada' ? C.okBg : C.badBg}
-          title={s.concept} subtitle={`${PAYMENT_LABEL[s.method]} · ${s.status}${s.isSimulated ? ' · simulado/prueba' : ''} · ${hora(s.date)}`}
-          value={money(s.amount)} valueA11y={moneyA11y(s.amount)} valueColor={s.status === 'pagada' ? C.ok : C.bad} />
-      ))}
+      <FranjaEjemplo />
+      <PageHeader title={`${t.sale}s`} />
+      <Segmentos label="Parte de Ventas" valor={parte} onChange={(v) => setParte(v as typeof parte)}
+        opciones={[{ v: 'cobradas', label: 'Cobradas' }, { v: 'porcobrar', label: pend.length ? `Por cobrar (${pend.length})` : 'Por cobrar' }]} />
+      {parte === 'cobradas' ? (
+        <>
+          <Btn title="Cobrar ahora" icon="qr" onPress={() => navigation.navigate('Sale')} hint="Abre la pantalla de cobro" />
+          <Small style={{ marginHorizontal: 4, marginVertical: 8 }}>Hoy llevas {money(tot)} en {list.filter((s) => s.status === 'pagada').length} cobro(s).</Small>
+          {list.length === 0 ? <Card><P color={C.sub}>Todavía no cobras nada hoy.</P></Card> : list.map((s) => (
+            <ListRow key={s.id} icon={s.status === 'pagada' ? 'up' : 'alert'} iconColor={s.status === 'pagada' ? C.ok : C.bad} iconBg={s.status === 'pagada' ? C.okBg : C.badBg}
+              title={s.concept} subtitle={`${PAYMENT_LABEL[s.method]} · ${s.status}${s.isSimulated ? ' · simulado/prueba' : ''} · ${hora(s.date)}`}
+              value={money(s.amount)} valueA11y={moneyA11y(s.amount)} valueColor={s.status === 'pagada' ? C.ok : C.bad} />
+          ))}
+        </>
+      ) : (
+        <>
+          <View accessible style={{ flexDirection: 'row', gap: 10, backgroundColor: C.soft, borderRadius: 16, padding: 12, marginBottom: 12, borderWidth: T.hc ? 2 : 0, borderColor: C.navy }}>
+            <Icon name="doc" size={20} color={T.hc ? C.priDark : C.pri} />
+            <P size={14} style={{ flex: 1 }}><Text style={{ fontWeight: '800' }}>Cotización:</Text> le das un presupuesto a tu cliente y te paga después (o te deja anticipo). No cuenta como ganancia hasta que te pague.</P>
+          </View>
+          <Btn title="Hacer una cotización" icon="plus" onPress={() => navigation.navigate('Cotizar')} />
+          {pend.length ? <Small style={{ marginHorizontal: 4, marginVertical: 8 }}>Te deben {money(totalPorCobrar(pend))} en {pend.length} cotización(es).</Small> : <View style={{ height: 8 }} />}
+          {pend.length === 0
+            ? <Card><P color={C.sub}>Cuando guardes una cotización aparece aquí hasta que te la paguen.</P></Card>
+            : pend.map((c) => <FilaCotizacion key={c.id} c={c} onPress={() => navigation.navigate('Cotizacion', { id: c.id })} />)}
+          {cerradas.length ? (
+            <>
+              <H style={{ marginTop: 16, marginBottom: 2 }}>Ya cerradas</H>
+              <Small style={{ marginHorizontal: 4, marginBottom: 8 }}>Pagada: el cliente ya te pagó todo y se sumó a tus ventas. Cancelada: el cliente ya no la quiso.</Small>
+              {cerradas.map((c) => <FilaCotizacion key={c.id} c={c} onPress={() => navigation.navigate('Cotizacion', { id: c.id })} />)}
+            </>
+          ) : null}
+        </>
+      )}
     </Screen>
   );
 }
 
+/** Hoja para registrar surtido: foto a la nota o a mano. */
+function RegistrarHoja({ visible, onCerrar, navigation, compra }: { visible: boolean; onCerrar: () => void; navigation: any; compra: string }) {
+  const op = (icon: IconName, tint: 'indigo' | 'oro' | 'verde', titulo: string, detalle: string, go: () => void) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${titulo}. ${detalle}`} onPress={() => { buzz('tap'); onCerrar(); go(); }}>
+      {({ pressed }) => (
+        <Panel style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, marginBottom: 10, opacity: pressed ? 0.85 : 1 }}>
+          <IconoTinte name={icon} tint={tint} size={48} />
+          <View style={{ flex: 1 }}>
+            <Text maxFontSizeMultiplier={1.5} style={{ fontSize: fs(17), fontWeight: '800', color: C.navy }}>{titulo}</Text>
+            <Small style={{ fontSize: fs(14) }}>{detalle}</Small>
+          </View>
+          <Icon name="chevron" size={18} color={C.sub} />
+        </Panel>
+      )}
+    </Pressable>
+  );
+  return (
+    <Hoja visible={visible} titulo={`Registrar ${compra.toLowerCase()}`} onCerrar={onCerrar}>
+      <P color={C.sub} style={{ marginBottom: 12 }}>La nota de tu proveedor: lo que compraste y cuánto pagaste.</P>
+      {op('camera', 'indigo', 'Tomar foto a la nota', 'La app lee los productos y tú los revisas', () => navigation.navigate('Receipt', { camara: Date.now() }))}
+      {op('image', 'verde', 'Elegir foto de la galería', 'Si ya le tomaste foto antes', () => navigation.navigate('Receipt', { galeria: Date.now() }))}
+      {op('pen', 'oro', 'Escribirla a mano', 'Pones cada producto, cantidad y costo', () => navigation.navigate('Receipt', { manual: true }))}
+    </Hoja>
+  );
+}
+
+function ListaNotas({ navigation }: { navigation: any }) {
+  const st = useStore();
+  if (st.purchases.length === 0) return <Card><P color={C.sub}>Aún no registras lo que le compras a tu proveedor.</P></Card>;
+  return <>{[...st.purchases].reverse().map((p) => (
+    <ListRow key={p.id} icon="down" title={p.supplier || 'Proveedor'} subtitle={`${hora(p.date)} · ${p.items.length} productos · ${p.source.replace(/_/g, ' ')}`}
+      value={'−' + money(p.total)} valueA11y={moneyA11y(p.total)} />
+  ))}</>;
+}
+
+/** Pestaña de compras cuando el negocio no lleva inventario (ej. estética). */
 export function PurchasesScreen({ navigation }: any) {
   const st = useStore();
   const t = st.profile!.terminology;
+  const [registrar, setRegistrar] = useState(false);
   return (
     <Screen>
-      <PageHeader title={t.purchase} subtitle="Notas y tickets de tus proveedores" />
-      <Btn title={`Nueva ${t.purchase.toLowerCase()} con foto`} icon="camera" onPress={() => navigation.navigate('Receipt')} hint="Toma foto a la nota impresa o escrita a mano" />
+      <FranjaEjemplo />
+      <PageHeader title={t.purchase} subtitle="Lo que le compras a tu proveedor" />
+      <Btn title={`Registrar ${t.purchase.toLowerCase()}`} icon="plus" onPress={() => setRegistrar(true)} hint="Foto a la nota o a mano" />
       <View style={{ height: 10 }} />
-      {st.purchases.length === 0 ? <Card><P color={C.sub}>Aún no registras compras.</P></Card> : [...st.purchases].reverse().map((p) => (
-        <ListRow key={p.id} icon="down" title={p.supplier || 'Proveedor'} subtitle={`${hora(p.date)} · ${p.items.length} renglones · ${p.source.replace(/_/g, ' ')}`}
-          value={money(p.total)} valueA11y={moneyA11y(p.total)} />
-      ))}
+      <ListaNotas navigation={navigation} />
+      <RegistrarHoja visible={registrar} onCerrar={() => setRegistrar(false)} navigation={navigation} compra={t.purchase} />
     </Screen>
   );
 }
 
-export function InventoryScreen({ navigation }: any) {
+/** Inventario: lo que tienes (existencias) y las notas de surtido de tu proveedor, en una sola pestaña. */
+export function InventoryScreen({ navigation, route }: any) {
   const st = useStore();
   const t = st.profile!.terminology;
+  const [parte, setParte] = useState<'tienes' | 'notas'>(route?.params?.parte === 'notas' ? 'notas' : 'tienes');
+  const [registrar, setRegistrar] = useState(false);
+  const bajos = st.products.filter((p) => p.stock <= 2).length;
   return (
     <Screen>
-      <PageHeader title={t.stock} subtitle="Existencias, costo y precio de venta" />
-      <Card>
-        <Row><Icon name="box" size={20} color={C.pri} /><P bold>{st.products.length} {t.items.toLowerCase()} registrados</P></Row>
-      </Card>
-      {st.products.length === 0 ? (
-        <Card><P>Sin {t.items.toLowerCase()} todavía.</P><Small>Toma foto a la nota de tu proveedor y se llenan solos.</Small></Card>
+      <FranjaEjemplo />
+      <PageHeader title="Inventario" subtitle={`Lo que tienes y lo que le compras a tu proveedor (${t.purchase.toLowerCase()}).`} />
+      <Btn title={`Registrar ${t.purchase.toLowerCase()}`} icon="plus" onPress={() => setRegistrar(true)} hint="Foto a la nota o a mano" />
+      <View style={{ height: 12 }} />
+      <Segmentos label="Parte del inventario" valor={parte} onChange={(v) => setParte(v as typeof parte)}
+        opciones={[{ v: 'tienes', label: 'Lo que tienes' }, { v: 'notas', label: 'Lo que compraste' }]} />
+      {parte === 'tienes' ? (
+        <>
+          {st.products.length === 0 ? (
+            <Card><P>Sin {t.items.toLowerCase()} todavía.</P><Small>Registra tu {t.purchase.toLowerCase()} y se llenan solos.</Small></Card>
+          ) : (
+            <Card>
+              <Row style={{ marginBottom: 8 }}>
+                <Small style={{ flex: 1, fontWeight: '700' }}>{st.products.length} {t.items.toLowerCase()}{bajos ? ` · ${bajos} por acabarse` : ''}</Small>
+                <Small style={{ width: 56, textAlign: 'right', fontWeight: '700' }}>Cant.</Small><Small style={{ width: 92, textAlign: 'right', fontWeight: '700' }}>Precio venta</Small>
+              </Row>
+              {st.products.map((p) => <ProductRow key={p.id} id={p.id} />)}
+            </Card>
+          )}
+          <Small style={{ marginHorizontal: 4 }}>Se actualiza solo: sube cuando registras {t.purchase.toLowerCase()} y baja cuando vendes.</Small>
+        </>
       ) : (
-        <Card>
-          <Row style={{ marginBottom: 8 }} >
-            <Small style={{ flex: 1, fontWeight: '700' }}>{t.item}</Small><Small style={{ width: 56, textAlign: 'right', fontWeight: '700' }}>Cant.</Small><Small style={{ width: 92, textAlign: 'right', fontWeight: '700' }}>Precio</Small>
-          </Row>
-          {st.products.map((p) => <ProductRow key={p.id} id={p.id} />)}
-        </Card>
+        <>
+          <ListaNotas navigation={navigation} />
+          <Small style={{ marginHorizontal: 4 }}>Cada {t.purchase.toLowerCase()} que registras (la nota o ticket que te da tu proveedor) es dinero que pagaste. Al guardarla, sus productos se suman solos a "Lo que tienes".</Small>
+        </>
       )}
-      <Small>Lo que lee la cámara siempre se revisa antes de guardar.</Small>
-      <Btn title="Escanear nota de proveedor" icon="camera" onPress={() => navigation.navigate('Receipt')} />
+      <RegistrarHoja visible={registrar} onCerrar={() => setRegistrar(false)} navigation={navigation} compra={t.purchase} />
     </Screen>
   );
 }

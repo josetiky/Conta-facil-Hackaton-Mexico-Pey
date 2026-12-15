@@ -5,7 +5,8 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 export type IconName =
   | 'home' | 'box' | 'cart' | 'cash' | 'mic' | 'menu' | 'camera' | 'qr' | 'key' | 'truck' | 'doc' | 'sparkles' | 'sliders'
   | 'shield' | 'chevron' | 'plus' | 'check' | 'speaker' | 'close' | 'user' | 'a11y' | 'up' | 'down' | 'clock' | 'stop'
-  | 'send' | 'alert' | 'image' | 'pen' | 'target' | 'list' | 'ticket' | 'minus';
+  | 'send' | 'alert' | 'image' | 'pen' | 'target' | 'list' | 'ticket' | 'minus'
+  | 'scissors' | 'cup' | 'hammer' | 'chair' | 'coin' | 'card' | 'lock' | 'eye' | 'chat';
 
 const D: Record<IconName, React.ReactNode> = {
   home: <><Path d="M3 10.5 12 3l9 7.5" /><Path d="M5 9.5V21h14V9.5" /><Path d="M10 21v-6h4v6" /></>,
@@ -30,6 +31,15 @@ const D: Record<IconName, React.ReactNode> = {
   speaker: <><Path d="M11 5 6 9H3v6h3l5 4z" /><Path d="M15.5 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12" /></>,
   close: <Path d="M6 6l12 12M18 6 6 18" />,
   user: <><Circle cx="12" cy="8" r="4" /><Path d="M4 21a8 8 0 0 1 16 0" /></>,
+  scissors: <><Circle cx="6" cy="6" r="2.5" /><Circle cx="6" cy="18" r="2.5" /><Path d="M8 7.5 20 18M8 16.5 20 6" /></>,
+  cup: <><Path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" /><Path d="M17 10h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2" /></>,
+  hammer: <><Path d="M14 4l6 6-3 3-6-6z" /><Path d="M11 7 3 15l3 3 8-8" /></>,
+  chair: <Path d="M7 3v9h10V3M5 12h14M7 12l-1 9M17 12l1 9" />,
+  coin: <><Circle cx="12" cy="12" r="9" /><Path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2" /></>,
+  card: <><Rect x="3" y="6" width="18" height="12" rx="2" /><Path d="M3 10h18M7 15h3" /></>,
+  lock: <><Rect x="5" y="11" width="14" height="10" rx="2" /><Path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
+  eye: <><Path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><Circle cx="12" cy="12" r="3" /></>,
+  chat: <Path d="M4 5h16v11H9l-5 4z" />,
   a11y: <><Circle cx="12" cy="4.5" r="1.8" /><Path d="M5 8.5l7 1.5 7-1.5M12 10v4.5M12 14.5 9 21M12 14.5l3 6.5" /></>,
   up: <Path d="M7 17 17 7M9 7h8v8" />,
   down: <Path d="M17 7 7 17M15 17H7V9" />,

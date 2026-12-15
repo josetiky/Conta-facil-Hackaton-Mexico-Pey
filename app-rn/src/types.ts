@@ -33,7 +33,7 @@ export const TIENDITA: BusinessProfile = {
   ...defaultProfile(), business_name: 'Abarrotes Doña Lupe', giro: 'tienda_abarrotes',
   modules: { sales: true, purchases: true, inventory: true, quotes: false, deposits: false },
   intake_modes: ['supplier_ticket_photo', 'handwritten_note_photo', 'manual'],
-  terminology: { item: 'Producto', items: 'Productos', stock: 'Existencias', purchase: 'Surtido', sale: 'Venta' },
+  terminology: { item: 'Producto', items: 'Productos', stock: 'Existencias', purchase: 'Inventario', sale: 'Venta' },
   payment_methods: ['efectivo', 'tarjeta', 'codi'], suppliers: ['Bimbo', 'Coca-Cola'],
 };
 export const HERRERO: BusinessProfile = {

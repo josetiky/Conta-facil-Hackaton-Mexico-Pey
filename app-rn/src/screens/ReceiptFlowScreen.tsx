@@ -39,6 +39,7 @@ export default function ReceiptFlowScreen({ navigation, route, manual }: any) {
 
   // Botón "Compras" de Inicio: abre la cámara en cuanto entras (si cancelas, quedan las opciones de cámara y galería).
   useEffect(() => { if (route?.params?.camara && !manual) pick(true); }, [route?.params?.camara]);
+  useEffect(() => { if (route?.params?.galeria && !manual) pick(false); }, [route?.params?.galeria]); // «Elegir de la galería» desde Registrar surtido
 
   // Permisos: si iOS aún puede preguntar, sale su ventana; si ya se negó, explicamos cómo darlo y llevamos a Ajustes.
   // El acceso limitado a fotos (solo algunas) también sirve.

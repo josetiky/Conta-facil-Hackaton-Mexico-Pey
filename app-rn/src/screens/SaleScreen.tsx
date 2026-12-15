@@ -240,9 +240,10 @@ export default function SaleScreen({ route, navigation }: any) {
         <Card>
           <H>Cómo te paga</H>
           {valid ? <Row style={{ justifyContent: 'space-between', marginBottom: 6 }}><P>Total a cobrar</P><Amount n={amount} size={24} /></Row> : <Small>{modoCot ? 'Este pago ya no se puede cobrar.' : 'Escribe qué cobras y el monto para elegir cómo te pagan.'}</Small>}
-          <Btn title="Efectivo" icon="cash" disabled={!valid} onPress={() => confirmarYCobrar('Efectivo', () => done('efectivo', 'pagada', false, null))} />
-          <Btn title="Celular a celular (Mercado Pago)" icon="qr" disabled={!valid} loading={busy} onPress={() => confirmarYCobrar('Mercado Pago (celular a celular)', startMP)} />
-          <Btn title="CoDi QR (simulado)" icon="qr" kind="sec" disabled={!valid} onPress={() => confirmarYCobrar('CoDi QR (simulado)', startCodi)} hint="Funciona sin internet: muestra un QR de prueba y genera ticket" />
+          {/* Solo cambia el orden y el texto: CoDi va primero y recomendado (mismas funciones de cobro de siempre) */}
+          <Btn title="CoDi con QR · recomendado" icon="qr" disabled={!valid} onPress={() => confirmarYCobrar('CoDi QR (simulado)', startCodi)} hint="Tu cliente paga desde la app de su banco. En este prototipo el QR es simulado y genera ticket" />
+          <Btn title="Efectivo" icon="cash" kind="sec" disabled={!valid} onPress={() => confirmarYCobrar('Efectivo', () => done('efectivo', 'pagada', false, null))} />
+          <Btn title="Tarjeta o celular (Mercado Pago)" icon="qr" kind="sec" disabled={!valid} loading={busy} onPress={() => confirmarYCobrar('Mercado Pago (celular a celular)', startMP)} />
           <Btn title="Transferencia (ya la recibí)" kind="sec" disabled={!valid} onPress={() => confirmarYCobrar('Transferencia', () => done('transferencia', 'pagada', false, null))} />
           {contingency && <Btn title="Efectivo por contingencia" kind="sec" disabled={!valid} onPress={() => confirmarYCobrar('Efectivo por contingencia', () => done('efectivo_contingencia', 'pagada', false, contingency.id))} />}
           <Small>Antes de registrar te pedimos confirmar: una venta registrada ya no se puede modificar.</Small>

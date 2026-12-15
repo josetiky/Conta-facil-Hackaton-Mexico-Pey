@@ -13,7 +13,8 @@ import { health } from '../payments';
 import { snapshot, useStore } from '../store';
 import { announce, buzz, speak, useDictation } from '../a11y';
 import { Icon } from '../icons';
-import { Banner, Btn, C, Card, Field, fs, H, IconButton, ListRow, MicButton, P, PageHeader, Row, Screen, Segmented, Small, T, ToggleRow } from '../ui';
+import { Banner, Btn, C, Card, Field, FilaMenu, fs, H, IconButton, ListRow, MicButton, P, PageHeader, Panel, Row, Screen, Seccion, Segmented, Small, T, ToggleRow } from '../ui';
+import { BorrarTodoHoja, FranjaEjemplo, SalirEjemploHoja, useEsEjemplo } from './Ejemplo';
 import { TASAS_IVA, type RegimenImpuestos, type TasaIVA } from '../impuestos';
 import { MisDatosCard } from './TitularScreen';
 import { borrarTitular } from '../titular/secure';
@@ -129,37 +130,95 @@ export function AuditScreen() {
   const st = useStore();
   const [res, setRes] = useState<string | null>(null);
   const [tests, setTests] = useState<ReturnType<typeof selfTest>>([]);
+  const [tecnico, setTecnico] = useState(false);
   return (
     <Screen padTop={false}>
       <Card>
-        <Row><Icon name="shield" size={22} color={C.pri} /><H style={{ marginBottom: 0 }}>Integridad de la bitácora</H></Row>
-        <Small style={{ marginVertical: 6 }}>Cada registro guarda SHA-256(datos + hash anterior). Si alguien cambia un monto, la cadena se rompe.</Small>
-        <Btn title="Auditar integridad" icon="shield" onPress={async () => {
+        <Row><Icon name="shield" size={22} color={C.ok} /><H style={{ marginBottom: 0, flex: 1 }}>Tus registros están protegidos</H></Row>
+        <P color={C.sub} style={{ marginVertical: 8 }}>Cada venta y cada nota se guarda con un sello digital, como una cadena. Si alguien cambia un monto después, la cadena se rompe y aquí te avisamos.</P>
+        <Btn title="Revisar mis registros" icon="shield" onPress={async () => {
           const i = await audit(st.ledger);
-          const r = i == null ? `Íntegra: ${st.ledger.length} registros sin alterar.` : `El registro número ${i} fue alterado. La cadena se rompe aquí.`;
+          const r = i == null ? `Todo en orden: tus ${st.ledger.length} registros están igual que cuando los guardaste.` : `El registro número ${i} fue cambiado después de guardarse.`;
           setRes(r); speak(r); buzz(i == null ? 'ok' : 'error');
         }} />
-        {res && <Banner kind={res.startsWith('Íntegra') ? 'ok' : 'bad'} text={res} />}
+        {res && <Banner kind={res.startsWith('Todo') ? 'ok' : 'bad'} text={res} />}
       </Card>
-      <Card>
-        <H>Reglas de cumplimiento</H>
-        <Btn title="Correr casos de prueba" kind="sec" onPress={() => { const r = selfTest(); setTests(r); announce(`${r.filter((x) => x.pass).length} de ${r.length} pruebas pasaron`); }} />
-        {tests.map((t) => <Row key={t.name}><Icon name={t.pass ? 'check' : 'close'} size={16} color={t.pass ? C.ok : C.bad} /><Small color={t.pass ? C.ok : C.bad} style={{ flex: 1 }}>{t.name}</Small></Row>)}
-        {RULES.map((r) => <View key={r.id} style={{ marginTop: 10 }}><P bold>{r.id} · {r.title}</P><Small>{r.source}</Small></View>)}
-      </Card>
-      <Card>
-        <H>Bitácora ({st.ledger.length})</H>
-        {[...st.ledger].reverse().slice(0, 60).map((e) => (
-          <View key={e.index} style={{ borderBottomWidth: T.border, borderColor: C.line, paddingVertical: 8 }}>
-            <P bold>#{e.index} · {e.type.replace(/_/g, ' ')}</P>
-            <Small>{canonical(e.payload).slice(0, 180)}</Small>
-            <Text style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 10, color: C.sub }} accessibilityLabel="Huella digital del registro">hash {e.hash.slice(0, 16)}… ← {e.prevHash.slice(0, 10)}…</Text>
-          </View>
-        ))}
-      </Card>
-      <Btn title="Solo demo: alterar un registro" kind="bad" onPress={() => { st.tamperForDemo(); setRes(null); }} hint="Cambia un monto para demostrar que la auditoría lo detecta" />
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: tecnico }} onPress={() => { buzz('tap'); setTecnico(!tecnico); }}
+        style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 4, marginBottom: 8 }}>
+        <View style={{ transform: [{ rotate: tecnico ? '90deg' : '0deg' }] }}><Icon name="chevron" size={14} color={T.hc ? C.priDark : C.pri} strokeWidth={2.6} /></View>
+        <Text maxFontSizeMultiplier={1.5} style={{ fontSize: fs(15), fontWeight: '700', color: T.hc ? C.priDark : C.pri }}>Detalles técnicos (para el jurado)</Text>
+      </Pressable>
+      {tecnico ? (
+        <>
+          <Card>
+            <H>Cómo funciona el sello</H>
+            <Small>Cada registro guarda SHA-256(datos + hash del registro anterior). "Revisar" recalcula toda la cadena.</Small>
+          </Card>
+          <Card>
+            <H>Reglas de cumplimiento</H>
+            <Btn title="Correr casos de prueba" kind="sec" onPress={() => { const r = selfTest(); setTests(r); announce(`${r.filter((x) => x.pass).length} de ${r.length} pruebas pasaron`); }} />
+            {tests.map((t) => <Row key={t.name}><Icon name={t.pass ? 'check' : 'close'} size={16} color={t.pass ? C.ok : C.bad} /><Small color={t.pass ? C.ok : C.bad} style={{ flex: 1 }}>{t.name}</Small></Row>)}
+            {RULES.map((r) => <View key={r.id} style={{ marginTop: 10 }}><P bold>{r.id} · {r.title}</P><Small>{r.source}</Small></View>)}
+          </Card>
+          <Card>
+            <H>Bitácora ({st.ledger.length})</H>
+            {[...st.ledger].reverse().slice(0, 60).map((e) => (
+              <View key={e.index} style={{ borderBottomWidth: T.border, borderColor: C.line, paddingVertical: 8 }}>
+                <P bold>#{e.index} · {e.type.replace(/_/g, ' ')}</P>
+                <Small>{canonical(e.payload).slice(0, 180)}</Small>
+                <Text style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 10, color: C.sub }} accessibilityLabel="Huella digital del registro">hash {e.hash.slice(0, 16)}… ← {e.prevHash.slice(0, 10)}…</Text>
+              </View>
+            ))}
+          </Card>
+          <Small style={{ marginHorizontal: 4, marginBottom: 4 }}>Demostración: cambia un monto a propósito para que veas que "Revisar mis registros" lo detecta.</Small>
+          <Btn title="Solo demo: alterar un registro" kind="bad" onPress={() => Alert.alert('¿Alterar un registro?', 'Es solo para demostrar que la revisión detecta cambios. Tu bitácora quedará marcada como alterada.', [
+            { text: 'Cancelar', style: 'cancel' }, { text: 'Alterar', style: 'destructive', onPress: () => { st.tamperForDemo(); setRes(null); } }])}
+            hint="Cambia un monto para demostrar que la revisión lo detecta" />
+        </>
+      ) : null}
     </Screen>
   );
+}
+
+/** Pestaña Más: reemplaza el menú de las tres rayitas. */
+export function MasScreen({ navigation }: any) {
+  const esEjemplo = useEsEjemplo();
+  const [borrar, setBorrar] = useState(false);
+  const [salir, setSalir] = useState(false);
+  return (
+    <Screen>
+      <FranjaEjemplo />
+      <PageHeader title="Más" />
+      <Seccion>TU NEGOCIO</Seccion>
+      <Panel>
+        <FilaMenu primera icon="target" titulo="Estadísticas" detalle="Cuánto vendes y qué se vende más" onPress={() => navigation.navigate('Estadisticas')} />
+        <FilaMenu icon="user" titulo="Mis datos" detalle="Nombre, CURP y CLABE" onPress={() => navigation.navigate('MisDatos')} />
+      </Panel>
+      <Seccion>AYUDA</Seccion>
+      <Panel>
+        <FilaMenu primera icon="list" tint="oro" titulo="Cómo usar la app" detalle="Qué hace cada parte, paso a paso" onPress={() => navigation.navigate('Ayuda')} />
+        <FilaMenu icon="a11y" tint="verde" titulo="Accesibilidad" detalle="Letra grande, contraste, voz" onPress={() => navigation.navigate('A11y')} />
+      </Panel>
+      <Seccion>AVANZADO</Seccion>
+      <Panel>
+        <FilaMenu primera icon="shield" tint="verde" titulo="Seguridad de tus registros" detalle="Revisa que nadie haya cambiado nada" onPress={() => navigation.navigate('Audit')} />
+        <FilaMenu icon="sliders" titulo="Ajustes" detalle="Impuestos, IA en el iPhone y pagos" onPress={() => navigation.navigate('Settings')} />
+      </Panel>
+      <Seccion>EMPEZAR DE NUEVO</Seccion>
+      <Panel>
+        {esEjemplo ? <FilaMenu primera icon="close" tint="oro" titulo="Salir del ejemplo" detalle="Regresa con Hermes para armar tu app" onPress={() => setSalir(true)} /> : null}
+        <FilaMenu primera={!esEjemplo} icon="sparkles" titulo="Volver a entrevistarme" detalle="Hermes vuelve a armar tu app" onPress={() => (navigation.getParent?.() ?? navigation).navigate('Interview')} />
+        <FilaMenu peligro icon="close" titulo="Borrar todo" detalle="Te pedimos confirmación" onPress={() => setBorrar(true)} />
+      </Panel>
+      <BorrarTodoHoja visible={borrar} onCerrar={() => setBorrar(false)} />
+      <SalirEjemploHoja visible={salir} onCerrar={() => setSalir(false)} />
+    </Screen>
+  );
+}
+
+/** Más → Mis datos. */
+export function MisDatosScreen({ navigation }: any) {
+  return <Screen padTop={false}><MisDatosCard navigation={navigation} /></Screen>;
 }
 
 export function SettingsScreen({ navigation }: any) {
@@ -170,8 +229,6 @@ export function SettingsScreen({ navigation }: any) {
   const say = (m: string) => setLog((l) => (l ? l + '\n' : '') + m);
   return (
     <Screen padTop={false}>
-      <ListRow icon="a11y" title="Accesibilidad" subtitle="Letra más grande, alto contraste, voz y vibración" onPress={() => navigation.navigate('A11y')} />
-      <MisDatosCard navigation={navigation} />
       <Card>
         <H>Impuestos (estimación)</H>
         <Small>Para ver en tu balance cuánto de lo que cobras le toca al SAT. Tus precios se toman con IVA incluido.</Small>
@@ -206,14 +263,6 @@ export function SettingsScreen({ navigation }: any) {
         <H>Pagos (Mac con tu token de Mercado Pago)</H>
         <Field label="Servidor de pagos" autoCapitalize="none" autoCorrect={false} value={st.aiServerUrl} onChangeText={(v) => st.set({ aiServerUrl: v })} />
         <Btn title="Probar conexión" kind="sec" onPress={async () => { try { const h = await health(); say(`✔︎ Servidor OK · Mercado Pago: ${h.mercado_pago}`); } catch (e: any) { say('⚠️ ' + e.message); } }} />
-      </Card>
-      <Card>
-        <H>Mi negocio</H>
-        <Btn title="Volver a entrevistarme con Hermes" kind="sec" icon="sparkles" onPress={() => navigation.navigate('Interview')} />
-        <Btn title="Borrar todo (nuevo negocio)" kind="bad" onPress={() => Alert.alert('¿Borrar todo?', 'Perfil, registros, bitácora y tus datos personales (nombre, CURP, teléfono y CLABE). No se puede deshacer.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Borrar', style: 'destructive', onPress: async () => {
-          try { await borrarTitular(); useStore.getState().setTitular(null); } catch { Alert.alert('No se pudieron borrar tus datos personales', 'Bórralos desde Mis datos.'); }
-          st.resetAll();
-        } }])} />
       </Card>
     </Screen>
   );
