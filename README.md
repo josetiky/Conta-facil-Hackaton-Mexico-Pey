@@ -14,6 +14,8 @@ diciembre de 2026): cobro **CoDi real** con la API de Pey → la venta queda en 
 SHA-256 → el pedido pasa a **"Listo para entregar"** → Hermes lo anuncia en voz alta en el
 iPhone. Ver [Cobro CoDi real con Pey](#-cobro-codi-real-con-pey).
 
+> 🔑 **¿Quieres probarlo?** [Córrelo con tu propia llave de Pey](#-córrelo-con-tu-propia-llave-de-pey), paso a paso.
+
 ---
 
 ## 📋 Índice
@@ -25,13 +27,14 @@ iPhone. Ver [Cobro CoDi real con Pey](#-cobro-codi-real-con-pey).
 5. [Integridad: hashes, contrato inteligente y Solana](#-integridad-hashes-contrato-inteligente-y-solana)
 6. [Uso exclusivo para negocios lícitos](#-uso-exclusivo-para-negocios-lícitos)
 7. [Cobro CoDi real con Pey](#-cobro-codi-real-con-pey)
-8. [Arquitectura: qué corre dónde](#-arquitectura-qué-corre-dónde)
-9. [Entrenamiento en NVIDIA y evidencias](#-entrenamiento-en-nvidia-y-evidencias)
-10. [Instalación](#-instalación)
-11. [Pruebas](#-pruebas)
-12. [Estado actual y limitaciones](#-estado-actual-y-limitaciones)
-13. [Estructura del repositorio](#-estructura-del-repositorio)
-14. [Créditos](#-créditos)
+8. [Córrelo con tu propia llave de Pey](#-córrelo-con-tu-propia-llave-de-pey)
+9. [Arquitectura: qué corre dónde](#-arquitectura-qué-corre-dónde)
+10. [Entrenamiento en NVIDIA y evidencias](#-entrenamiento-en-nvidia-y-evidencias)
+11. [Instalación](#-instalación)
+12. [Pruebas](#-pruebas)
+13. [Estado actual y limitaciones](#-estado-actual-y-limitaciones)
+14. [Estructura del repositorio](#-estructura-del-repositorio)
+15. [Créditos](#-créditos)
 
 ---
 
@@ -296,14 +299,99 @@ Código: [`backend/payments_pey.py`](backend/payments_pey.py) ·
 [`app-rn/src/screens/SaleScreen.tsx`](app-rn/src/screens/SaleScreen.tsx) ·
 [`app-rn/src/ai/pey.ts`](app-rn/src/ai/pey.ts).
 
-**Cómo probarlo:** crea `backend/.env` con `PEY_API_KEY=…` (tu llave del portal de Pey,
-vinculada a una cuenta de pago CoDi activa), abre `backend/iniciar_pagos.command` y en la
-app cobra con "CoDi con tu banco (Pey)". Con `curl`:
+**Cómo probarlo:** sigue [Córrelo con tu propia llave de Pey](#-córrelo-con-tu-propia-llave-de-pey).
+
+---
+
+## 🔑 Córrelo con tu propia llave de Pey
+
+Necesitas una Mac con Xcode, [Node.js](https://nodejs.org), [CocoaPods](https://cocoapods.org) y
+Python 3.12 o más nuevo, y una cuenta bancaria mexicana.
+
+> ⚠️ **Pey no tiene sandbox: los cobros son reales.** Prueba siempre con **$0.01 MXN**.
+
+### 1. Consigue tu llave en Pey
+1. Crea tu perfil en [portal.pey.mx](https://portal.pey.mx).
+2. En [**Finance**](https://portal.pey.mx/finance) crea una cuenta de pago de tipo **CoDi** con tu CLABE.
+   El registro ante Banxico tarda hasta **5 días hábiles**.
+3. En [**Developer**](https://portal.pey.mx/developers) pulsa **Create API Key**, ponle nombre y
+   **vincúlale esa cuenta CoDi**. Sin ella, la llave no puede generar cobros.
+
+¿No quieres esperar? Pey publica una **cuenta de prueba que se activa al momento** en
+[su guía para crear la llave](https://docs.pey.mx/en/docs/tutorials/getting-started/create-an-api-key/).
+El dinero que se paga a esa cuenta **no se devuelve**: usa solo $0.01.
+
+### 2. Descarga el proyecto y guarda tu llave
+```bash
+git clone -b entrega-final https://github.com/josetiky/Conta-facil-Hackaton-Mexico-Pey.git
+cd Conta-facil-Hackaton-Mexico-Pey/backend
+cp .env.example .env
+open -e .env        # pega tu llave después de PEY_API_KEY= y guarda
+```
+`backend/.env` está en `.gitignore`. **Nunca subas la llave** ni la pegues en la app o en un chat.
+
+### 3. Levanta el backend
+```bash
+./iniciar_pagos.command
+```
+Crea el entorno de Python, instala lo necesario y muestra la dirección para la app
+(`http://IP_DE_TU_MAC:8000`). Si pide el token de Mercado Pago, pulsa Enter para omitirlo.
+
+<details><summary>O hazlo a mano</summary>
 
 ```bash
-curl -s -X POST http://localhost:8000/api/v1/payments/pey/create -H 'Content-Type: application/json' -d '{"concept":"Prueba","amount":0.01}'
-curl -s http://localhost:8000/api/v1/payments/pey/status/<id>
+python3 -m venv .venv && source .venv/bin/activate
+pip install fastapi uvicorn pydantic python-multipart openai pillow httpx
+MOCK_MODE=1 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
+Se usa `uvicorn` sin `[standard]` porque ese extra puede no compilar en versiones nuevas de Python.
+</details>
+
+### 4. Comprueba la conexión y haz un cobro de $0.01
+En otra terminal:
+```bash
+curl -s http://localhost:8000/api/v1/health
+```
+Debe decir `"pey":"produccion"`. Eso confirma que el backend **leyó** una llave; si es válida se sabe al crear el cobro:
+```bash
+curl -s -X POST http://localhost:8000/api/v1/payments/pey/create -H 'Content-Type: application/json' -d '{"concept":"Prueba","amount":0.01}'
+curl -s http://localhost:8000/api/v1/payments/pey/status/ID_DEL_COBRO
+```
+La primera respuesta trae el `id` y el QR (`qrImage`, un PNG en base64; en la app se ve directo). Págalo
+con la app de tu banco y repite la segunda: pasa de `PENDING` a `PAID`.
+
+### 5. Corre la app en el iPhone
+Desde la raíz del proyecto:
+```bash
+cd app-rn
+npm ci
+npx expo prebuild -p ios --no-install     # genera ios/ con los binarios de QVAC, que no están en el repo
+./scripts/preparar-onnxruntime.sh         # ver la nota de abajo
+(cd ios && LANG=en_US.UTF-8 pod install)
+npx expo run:ios --device                 # sin --device abre el simulador
+```
+En la app: **Más → Ajustes → Servidor de pagos** → `http://IP_DE_TU_MAC:8000` → **Probar conexión**. El iPhone y la
+Mac deben estar en la misma red Wi-Fi. Después cobra con **CoDi con tu banco (Pey)**.
+
+> **Nota sobre `onnxruntime-c`:** al 15 de diciembre de 2026 su servidor de descargas tiene un certificado SSL
+> inválido y `pod install` falla. `preparar-onnxruntime.sh` baja la misma versión (1.30.0) del paquete oficial de
+> Microsoft en NuGet, comprueba su SHA-512 y la agrega a `ios/Podfile` como pod local. `expo prebuild`
+> regenera ese archivo, así que vuelve a correr el script después de cada prebuild.
+
+### Errores comunes
+| Qué ves | Qué significa | Qué hacer |
+|---|---|---|
+| `"pey":"sin_configurar"` | El backend no encontró la llave | Revisa `PEY_API_KEY=` en `backend/.env` y reinicia el backend |
+| "Pey rechazó la llave" (Pey responde 401 o 403) | Llave inválida, incompleta o revocada | Cópiala completa otra vez o crea una nueva en Developer |
+| "La llave de Pey no tiene una cuenta CoDi vinculada" (Pey responde 400, `API key does not have CoDi enabled`) | Falta la cuenta CoDi o aún no está activa | Vincúlala en el portal y espera a que Banxico la active |
+| La app no conecta | Otra red, IP equivocada o firewall | Misma Wi-Fi, revisa la IP y permite conexiones entrantes a Python |
+| `pod install` falla con `onnxruntime-c` y SSL | Certificado del servidor de descargas | Corre `./scripts/preparar-onnxruntime.sh` |
+
+**Cuida tu red:** el backend no pide contraseña. Quien esté en tu misma Wi-Fi podría generar cobros con tu
+llave, así que úsalo en una red de confianza y apágalo (Ctrl + C) al terminar.
+
+**El CoDi SIMULADO es solo un respaldo** para contingencias: no mueve dinero y su QR no es válido. El cobro real es
+siempre **CoDi con tu banco (Pey)**.
 
 ---
 

@@ -35,6 +35,7 @@ respaldo_*/
 # --- Secretos (nunca al repo) ---
 .env
 .env.*
+!.env.example
 *.pem
 *.p12
 *.mobileprovision

@@ -7,6 +7,6 @@ source .venv/bin/activate
 pip install -q fastapi "uvicorn[standard]" pydantic python-multipart openai pillow httpx 2>/dev/null || pip install -q fastapi uvicorn pydantic python-multipart openai pillow httpx
 if [ -z "$MP_ACCESS_TOKEN" ]; then read -s -p "Pega tu MP_ACCESS_TOKEN (TEST-...) o Enter para omitir: " MP_ACCESS_TOKEN; echo; export MP_ACCESS_TOKEN; fi
 IP=$(ipconfig getifaddr en0 2>/dev/null || hostname -I | awk '{print $1}')
-[ -f .env ] && grep -q "^PEY_API_KEY=" .env && echo "Pey (CoDi real): llave encontrada en backend/.env" || echo "Pey (CoDi real): falta PEY_API_KEY en backend/.env"
+[ -f .env ] && grep -qE "^(export )?PEY_API_KEY=.+" .env && echo "Pey (CoDi real): llave encontrada en backend/.env" || echo "Pey (CoDi real): falta PEY_API_KEY en backend/.env (copia .env.example a .env y pega tu llave)"
 echo "En la app → Ajustes → Servidor de pagos:  http://$IP:8000"
 MOCK_MODE=1 uvicorn main:app --host 0.0.0.0 --port 8000

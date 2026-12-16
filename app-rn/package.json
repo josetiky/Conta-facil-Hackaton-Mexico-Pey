@@ -21,7 +21,7 @@
     "test:perfil": "npx tsx src/ai/perfil.selftest.ts",
     "test:pey": "npx tsx src/ai/pey.selftest.ts",
     "test:titular": "npx tsx src/titular/valida.selftest.ts && npx tsx src/titular/almacen.selftest.ts",
-    "postinstall": "node scripts/patch-onnxruntime.js"
+    "postinstall": "node scripts/patch-onnxruntime.js && node scripts/patch-expo-modules-jsi.js"
   },
   "dependencies": {
     "@qvac/asr-ggml-android-arm64": "0.12.1",
