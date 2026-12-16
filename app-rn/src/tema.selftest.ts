@@ -45,6 +45,11 @@ for (const [nombre, p] of Object.entries(PALETAS) as [string, Paleta][]) {
     caso(`AA ${nombre}: ${a} sobre ${b} ≥ 4.5`, () => contraste(ca, p[b]) >= 4.5);
   }
 }
+caso('Rojo-verde: claro → su paleta', () => elegirPaleta({ theme: 'claro', highContrast: false, daltonismo: 'rojoverde' }, false).colores === PALETAS.rojoverdeClaro);
+caso('Azul-amarillo + oscuro + alto contraste → su paleta', () => elegirPaleta({ theme: 'oscuro', highContrast: true, daltonismo: 'azulamarillo' }, false).colores === PALETAS.azulamarilloContrasteOscuro);
+caso('Valor viejo true → rojo-verde', () => elegirPaleta({ theme: 'claro', highContrast: false, daltonismo: true }, false).colores === PALETAS.rojoverdeClaro);
+caso('Daltonismo cambia el color principal, no solo los avisos', () => PALETAS.rojoverdeClaro.pri !== PALETAS.claro.pri && PALETAS.azulamarilloClaro.pri !== PALETAS.claro.pri);
+caso('Daltonismo "no" → paleta normal', () => elegirPaleta({ theme: 'oscuro', highContrast: false, daltonismo: 'no' }, false).colores === PALETAS.oscuro);
 caso('modoVidrio: con vidrio y Liquid Glass → liquid', () => modoVidrio(true, true) === 'liquid');
 caso('modoVidrio: con vidrio sin Liquid Glass → translucido', () => modoVidrio(true, false) === 'translucido');
 caso('modoVidrio: sin vidrio → solido', () => modoVidrio(false, true) === 'solido');

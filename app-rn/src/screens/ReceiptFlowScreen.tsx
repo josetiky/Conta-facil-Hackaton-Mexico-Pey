@@ -16,7 +16,13 @@ import { Icon } from '../icons';
 import { announce, buzz, moneyA11y, speak } from '../a11y';
 
 type Phase = { k: 'pick' } | { k: 'work'; msg: string } | { k: 'review' } | { k: 'error'; msg: string; ajustes?: boolean } | { k: 'done'; secs: number };
-const COLORS: Record<string, string> = { proveedor: '#7C3AED', fecha: '#2563EB', renglon: '#16A34A', total: '#DC2626', folio: '#6B7280' };
+const COLORES: Record<string, string> = { proveedor: '#7C3AED', fecha: '#2563EB', renglon: '#16A34A', total: '#DC2626', folio: '#6B7280' };
+// Modo para daltonismo: colores que se distinguen entre sí
+const COLORES_CB: Record<string, Record<string, string>> = {
+  rojoverde: { proveedor: '#AA4499', fecha: '#0072B2', renglon: '#56B4E9', total: '#D55E00', folio: '#6B7280' },
+  azulamarillo: { proveedor: '#6A3D9A', fecha: '#00727F', renglon: '#2F6B2F', total: '#D32F2F', folio: '#6B7280' },
+};
+const colorCaja = (k: string) => (T.cb !== 'no' ? COLORES_CB[T.cb] : COLORES)[k] ?? '#F59E0B';
 
 export default function ReceiptFlowScreen({ navigation, route, manual }: any) {
   const st = useStore();
@@ -234,8 +240,8 @@ function Boxed({ img, boxes }: { img: Img; boxes: Box[] }) {
       <Image source={{ uri: img.uri }} style={{ width: '100%', height: h }} resizeMode="contain" />
       {sc > 0 && boxes.filter((b) => !b.label.startsWith('nota_')).map((b, i) => (
         <View key={i} style={{ position: 'absolute', left: ox + b.bbox[0] * dw, top: oy + b.bbox[1] * dh, width: b.bbox[2] * dw, height: b.bbox[3] * dh,
-          borderWidth: 2, borderColor: COLORS[b.label] ?? '#F59E0B' }}>
-          <Text style={{ position: 'absolute', top: -14, fontSize: 9, fontWeight: '700', color: '#fff', backgroundColor: COLORS[b.label] ?? '#F59E0B', paddingHorizontal: 2 }}>
+          borderWidth: 2, borderColor: colorCaja(b.label) }}>
+          <Text style={{ position: 'absolute', top: -14, fontSize: 9, fontWeight: '700', color: '#fff', backgroundColor: colorCaja(b.label), paddingHorizontal: 2 }}>
             {b.label} {Math.round(b.confidence * 100)}%
           </Text>
         </View>

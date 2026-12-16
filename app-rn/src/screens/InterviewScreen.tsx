@@ -234,7 +234,7 @@ export default function InterviewScreen({ onDone }: { onDone?: () => void }) {
 
         {ops && userTurns === 0 && !asking ? (
           // Primera pregunta: giros en tarjetas de dos columnas con ícono de color; al tocar uno se contesta
-          <View accessibilityRole="radiogroup" accessibilityLabel="Elige tu giro o contesta con tus palabras" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Elige tu categoría o contesta con tus palabras" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
             {ops.items.map((o, i) => {
               const v = GIROS_VISTA[i] ?? GIROS_VISTA[0];
               return (
@@ -327,6 +327,14 @@ export default function InterviewScreen({ onDone }: { onDone?: () => void }) {
   );
 }
 
+// La categoría se guarda como clave («tienda_abarrotes»); aquí se muestra como la lee una persona
+const CATEGORIAS: Record<string, string> = { tienda_abarrotes: 'Tienda de abarrotes', herreria: 'Herrería', otro: 'Otro' };
+const nombreCategoria = (g: string) => {
+  const s = String(g ?? '');
+  if (CATEGORIAS[s]) return CATEGORIAS[s];
+  const t = s.replace(/_/g, ' ');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
 // Ícono y color de cada giro de la primera pregunta (mismo orden que SUGERENCIAS)
 const GIROS_VISTA: { icon: IconName; tint: Tinte }[] = [
   { icon: 'cart', tint: 'indigo' }, { icon: 'scissors', tint: 'coral' }, { icon: 'cup', tint: 'oro' },
@@ -367,7 +375,7 @@ export function ProfileReview({ profile, model, onConfirm, onRestart, ejemplo, o
     setP({ ...np, ui: { ...configurar(np), ingresoMetaMXN: ui.ingresoMetaMXN, periodicidadMeta: ui.periodicidadMeta, metaDeclarada: ui.metaDeclarada } });
   };
   const term = (k: keyof BusinessProfile['terminology'], v: string) => setP({ ...p, terminology: { ...p.terminology, [k]: v } });
-  useEffect(() => { speak(ejemplo ? `Ejemplo: ${profile.business_name}. Puedes probarlo o salir.` : `Así quedó tu app. ${ui.mensajeBienvenida} Revisa y toca Listo para crear tu app.`); }, []);
+  useEffect(() => { speak(ejemplo ? `Ejemplo: ${profile.business_name}. Puedes probarlo o salir.` : 'Así quedó tu app. Revisa y cambia lo que no te sirva.'); }, []);
   const [verPalabras, setVerPalabras] = useState(false);
   const sep: any = { borderTopWidth: T.border, borderColor: C.line };
   const campo = (label: string, value: string, onChange: (v: string) => void, extra: any = {}, ancho = 80) => (
@@ -406,7 +414,7 @@ export function ProfileReview({ profile, model, onConfirm, onRestart, ejemplo, o
       <Seccion>TU NEGOCIO</Seccion>
       <Panel>
         {campo('Nombre', p.business_name, (v) => setP({ ...p, business_name: v }))}
-        {campo('Categoría', p.giro, (v) => setP({ ...p, giro: v }), sep)}
+        {campo('Categoría', nombreCategoria(p.giro), (v) => setP({ ...p, giro: v }), sep)}
       </Panel>
 
       <Seccion>TIPO DE APP</Seccion>
@@ -425,7 +433,7 @@ export function ProfileReview({ profile, model, onConfirm, onRestart, ejemplo, o
           );
         })}
       </View>
-      <P size={14} style={{ marginHorizontal: 4, marginBottom: 14 }}>{ui.mensajeBienvenida}</P>
+      <View style={{ height: 4 }} />
 
       <Seccion>TU META</Seccion>
       <Panel style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingLeft: 16, paddingRight: 10, borderWidth: !ui.metaDeclarada ? 2 : T.hc ? T.border : 0, borderColor: !ui.metaDeclarada ? C.warn : C.line }}>
@@ -472,7 +480,7 @@ export function ProfileReview({ profile, model, onConfirm, onRestart, ejemplo, o
         <ToggleRow style={sep} icon="coin" tint="oro" label="Anticipos" hint="Cobra una parte antes de empezar" value={p.modules.deposits} onChange={(v) => mod('deposits', v)} />
         <ToggleRow style={sep} icon="key" tint="verde" label="Rentas" hint="Con depósito y fecha de devolución" value={!!p.modules.rentals} onChange={(v) => mod('rentals', v)} />
         <ToggleRow style={sep} icon="truck" tint="oro" label="Entregas a domicilio" hint="Pedidos por salir y entregados" value={!!p.modules.delivery} onChange={(v) => mod('delivery', v)} />
-        <ToggleRow style={sep} icon="card" tint="indigo" label="Solo pagos digitales" hint="Tu giro no acepta efectivo" value={p.digital_only_sector} onChange={(v) => setP({ ...p, digital_only_sector: v })} />
+        <ToggleRow style={sep} icon="card" tint="indigo" label="Solo pagos digitales" hint="Tu negocio no acepta efectivo" value={p.digital_only_sector} onChange={(v) => setP({ ...p, digital_only_sector: v })} />
       </Panel>
 
       <Pressable accessibilityRole="button" accessibilityLabel="Cómo le llamas a las cosas" accessibilityState={{ expanded: verPalabras }} onPress={() => { buzz('tap'); setVerPalabras(!verPalabras); }}>

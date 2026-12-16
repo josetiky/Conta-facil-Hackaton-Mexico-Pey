@@ -104,7 +104,9 @@ export function HomeScreen({ navigation }: any) {
   const prof = st.profile!;
   const t = prof.terminology;
   const ui = prof.ui ?? configurar(prof); // perfiles viejos: el Configurador los arma al vuelo
-  const th = PREDISENOS[ui.predisenoId] ?? PREDISENOS.comercio_inventario;
+  const th0 = PREDISENOS[ui.predisenoId] ?? PREDISENOS.comercio_inventario;
+  // Con modo para daltonismo, la insignia del diseño usa el color principal de la paleta
+  const th = T.cb !== 'no' ? { ...th0, accent: C.priDark, soft: C.soft } : th0;
   const now = new Date();
   // Periodo de la meta (semana desde el lunes o mes desde el día 1): ventas pagadas − compras = saldo.
   const per = periodoDeMeta(ui.periodicidadMeta);

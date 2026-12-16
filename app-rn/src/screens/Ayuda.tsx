@@ -1,85 +1,138 @@
-// "Cómo usar la app": temas que se abren al tocarlos, en palabras sencillas (Más → Cómo usar la app).
+// "Cómo usar la app": guía por sección (Más → Cómo usar la app). Cada tema tiene un resumen de una línea,
+// pasos numerados cuando es un proceso y datos clave cuando es una explicación. Solo aparecen los módulos que el negocio tiene activos.
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useStore } from '../store';
 import { buzz } from '../a11y';
 import { Icon, type IconName } from '../icons';
-import { C, fs, HermesLogo, IconoTinte, P, Panel, Row, Screen, Small, T, type Tinte } from '../ui';
+import type { BusinessProfile } from '../types';
+import { C, fs, IconoTinte, P, Panel, Screen, Small, T, type Tinte } from '../ui';
 
-type Tema = { id: string; titulo: string; corto: string; icon: IconName; tint: Tinte; puntos: string[] };
+type Tema = { id: string; titulo: string; resumen: string; icon: IconName; tint: Tinte; pasos?: string[]; datos?: string[]; nota?: string };
 
-function temas(inventario: boolean, compra: string): Tema[] {
+function temas(p: BusinessProfile | null): Tema[] {
+  const m = p?.modules;
+  const compra = p?.terminology.purchase ?? 'Compras';
   const c = compra.toLowerCase();
-  return [
-    { id: 'cobrar', titulo: 'Cobrar', corto: 'Cómo registrar una venta', icon: 'cash', tint: 'indigo', puntos: [
-      'Toca Ventas en Inicio y luego "Cobrar ahora".',
-      'Escribe qué vendes: el artículo, la cantidad con − y +, y el precio por pieza. El total se calcula solo. Si vendes varias cosas, toca "Agregar artículo".',
-      'Elige cómo te paga. Te recomendamos CoDi: tu cliente escanea el QR con la app de su banco y el dinero llega a tu cuenta.',
-      'El botón "CoDi con tu banco (Pey)" cobra dinero real: cuando el banco confirma el pago, la venta se guarda sola y el pedido queda "listo para entregar". El que dice SIMULADO es solo de respaldo y no mueve dinero.',
-      'Antes de guardar te pedimos confirmar, porque una venta registrada ya no se puede cambiar.'] },
-    { id: 'ventas', titulo: 'Ventas y cotizaciones', corto: '¿Cuál es la diferencia?', icon: 'doc', tint: 'coral', puntos: [
-      'Venta: te pagan en ese momento. Aparece en Ventas → Cobradas y suma a lo que ganaste.',
-      'Cotización: le das un presupuesto a tu cliente y te paga después, o te deja un anticipo.',
-      'Las cotizaciones esperan en Ventas → Por cobrar. No cuentan como ganancia hasta que te paguen.',
-      'Cuando te pagan todo, la cotización queda como Pagada y se suma a tus ventas. Si el cliente ya no la quiere, la cancelas.'] },
-    inventario
-      ? { id: 'inventario', titulo: 'Inventario y surtido', corto: 'Lo que tienes y lo que compras', icon: 'box', tint: 'oro', puntos: [
-        `Lo que le compras a tu proveedor se registra con "Registrar ${c}": tómale foto a la nota, elige la foto de tu galería o escríbela a mano.`,
-        'Con la foto, la app lee los productos y los precios; tú los revisas antes de guardar.',
-        'Al guardar la nota, los productos se suman a "Lo que tienes" y la nota queda en "Lo que compraste". Cuando vendes, bajan solos. Si algo está por acabarse, te avisamos.'] }
-      : { id: 'inventario', titulo: compra, corto: 'Lo que le compras a tu proveedor', icon: 'cart', tint: 'oro', puntos: [
-        `En la pestaña ${compra} registras las notas de tu proveedor: tómale foto a la nota o escríbela a mano.`,
-        'Con la foto, la app lee los datos; tú los revisas antes de guardar.'] },
-    { id: 'ganas', titulo: 'Cuánto ganas', corto: 'La tarjeta de la semana en Inicio', icon: 'target', tint: 'verde', puntos: [
-      `Cobraste es todo lo que vendiste. Pagaste en ${c} es lo de tus notas de proveedor. Ganaste es la resta de los dos.`,
-      'Impuestos estimados es un cálculo aproximado de IVA e ISR (RESICO). Confírmalo con tu contador. Lo ajustas en Más → Ajustes.',
-      'No escribes nada ahí: se llena solo con lo que registras. Para ver más detalle toca "Ver estadísticas".'] },
-    { id: 'ultimo', titulo: 'Lo último que registraste', corto: 'La lista de abajo en Inicio', icon: 'clock', tint: 'indigo', puntos: [
-      'Cada venta y cada nota de proveedor que guardas aparece ahí, de la más nueva a la más vieja.',
-      'Verde con + es dinero que entró. Con − es dinero que salió.'] },
-    { id: 'hermes', titulo: 'Hermes, tu asistente', corto: 'Háblale o escríbele', icon: 'sparkles', tint: 'oro', puntos: [
-      'Toca Hermes y pregúntale: "¿cuánto vendí hoy?" o pídele "cobra 50 pesos de un refresco".',
-      'Funciona con inteligencia artificial dentro de tu iPhone: tus datos no salen del teléfono.',
-      'Toca la bocina para que te lea las respuestas en voz alta.'] },
-    { id: 'seguridad', titulo: 'Seguridad de tus registros', corto: 'Nadie cambia un monto a escondidas', icon: 'shield', tint: 'verde', puntos: [
-      'Cada venta y cada nota se guarda con un sello digital, como una cadena: si alguien cambia un monto después, la cadena se rompe.',
-      'En Más → Seguridad de tus registros puedes revisar que todo esté igual que cuando lo guardaste.'] },
-    { id: 'mas', titulo: 'Más, ajustes y empezar de nuevo', corto: 'Lo que está en la pestaña Más', icon: 'sliders', tint: 'coral', puntos: [
-      'Ahí están Estadísticas, Mis datos y Accesibilidad (letra más grande, alto contraste, voz y vibración).',
-      '"Volver a entrevistarme" hace que Hermes vuelva a armar tu app.',
-      '"Borrar todo" elimina tu negocio y tus datos de este iPhone. Para que no pase por accidente, te pide escribir BORRAR.',
-      'Si estás viendo un ejemplo, toca "Salir del ejemplo" en la franja de arriba para armar tu propia app.'] },
+  const lista: (Tema | null)[] = [
+    { id: 'cobrar', titulo: 'Cobrar', resumen: 'Registra una venta y recibe el pago.', icon: 'cash', tint: 'indigo', pasos: [
+      'En Inicio, toca Ventas y después "Cobrar ahora".',
+      'Agrega cada artículo con su cantidad y precio. El total se calcula automáticamente.',
+      'Elige el método de pago. Con "CoDi con tu banco (Pey)", el cliente escanea el QR desde la app de su banco y el pago se confirma automáticamente.',
+      'Confirma la venta. Una vez registrada, no se puede modificar.'],
+      nota: '"CoDi QR (simulado)" es una opción de respaldo para pruebas: no mueve dinero.' },
+    { id: 'ventas', titulo: 'Ventas y cotizaciones', resumen: 'Una venta se paga al momento; una cotización, después.', icon: 'doc', tint: 'coral', datos: [
+      'Cobradas: ventas ya pagadas.',
+      'Por cobrar: cotizaciones pendientes de pago. No cuentan como ingreso hasta que se pagan.',
+      'Para crear una cotización: Ventas → Por cobrar → "Hacer una cotización". Puedes pedir un anticipo.',
+      'Una cotización pagada por completo pasa a Pagada. Si el cliente no continúa, puedes cancelarla.'] },
+    m?.inventory
+      ? { id: 'inventario', titulo: 'Inventario', resumen: 'Controla tus existencias y lo que compras a tus proveedores.', icon: 'box', tint: 'oro', pasos: [
+        `En Inventario, toca "Registrar ${c}".`,
+        'Toma una foto de la nota, elige una de tu galería o captúrala a mano.',
+        'Revisa los productos y precios detectados y guarda.'],
+        nota: 'Los productos se suman a "Lo que tienes" y la nota se guarda en "Lo que compraste". Cada venta descuenta existencias automáticamente.' }
+      : { id: 'compras', titulo: compra, resumen: 'Registra lo que compras a tus proveedores.', icon: 'cart', tint: 'oro', pasos: [
+        `En la pestaña ${compra}, toca "Registrar ${c}".`,
+        'Toma una foto de la nota, elige una de tu galería o captúrala a mano.',
+        'Revisa los datos detectados y guarda.'] },
+    m?.rentals ? { id: 'rentas', titulo: 'Rentas', resumen: 'Controla lo que rentas, el depósito y la fecha de devolución.', icon: 'key', tint: 'verde', pasos: [
+      'En Inicio, toca Rentas y después "+ Nueva renta".',
+      'Captura cliente, artículos, depósito y fecha de devolución.',
+      'Elige "Guardar y cobrar" o "Solo guardar" si cobrarás después.',
+      'Cuando te regresen lo rentado, toca "Marcar como devuelta".'],
+      nota: 'Las rentas que ya debían regresar aparecen marcadas en Inicio.' } : null,
+    m?.delivery ? { id: 'entregas', titulo: 'Entregas a domicilio', resumen: 'Da seguimiento a los pedidos que llevas al cliente.', icon: 'truck', tint: 'indigo', pasos: [
+      'En Inicio, toca Entregas y después "+ Nuevo pedido a domicilio".',
+      'Elige "Guardar y cobrar ahora" o "Guardar (cobra al entregar)".',
+      'Actualiza el estado del pedido: "Salió a entregar" y "Entregado".'] } : null,
+    { id: 'resumen', titulo: 'Resumen en Inicio', resumen: 'Tus ingresos, gastos y ganancia del periodo.', icon: 'target', tint: 'verde', datos: [
+      'Cobraste: total de tus ventas.',
+      `Pagaste en ${c}: total de tus notas de proveedor.`,
+      'Ganaste: la diferencia entre ambos.',
+      'Impuestos estimados: cálculo aproximado de IVA e ISR. Configura tu régimen en Más → Ajustes y confirma las cifras con tu contador.',
+      'Lo último que registraste: tus movimientos, del más reciente al más antiguo. + es dinero que entra y − es dinero que sale.'],
+      nota: 'El resumen se actualiza solo. Para más detalle, toca "Ver estadísticas".' },
+    { id: 'hermes', titulo: 'Hermes', resumen: 'Asistente que responde preguntas y realiza acciones por voz o texto.', icon: 'sparkles', tint: 'oro', datos: [
+      'Pregúntale, por ejemplo: "¿Cuánto vendí hoy?" o "Cobra 50 pesos de un refresco".',
+      'Antes de realizar una acción, te pide confirmarla.',
+      'Funciona con inteligencia artificial en tu iPhone: tus datos no salen del teléfono.'] },
+    { id: 'seguridad', titulo: 'Seguridad de tus registros', resumen: 'Cada registro queda sellado para detectar cambios.', icon: 'shield', tint: 'verde', datos: [
+      'Cada venta y cada nota se enlaza con la anterior mediante una huella digital. Si alguien altera un monto, la cadena deja de coincidir.',
+      'Para verificarla: Más → Seguridad de tus registros → "Revisar mis registros".'] },
+    { id: 'mas', titulo: 'Más', resumen: 'Configuración, datos y opciones para empezar de nuevo.', icon: 'sliders', tint: 'coral', datos: [
+      'Estadísticas, Mis datos, Accesibilidad y Ajustes.',
+      'Volver a entrevistarme: Hermes configura la app de nuevo.',
+      'Salir del ejemplo: regresa a la entrevista para configurar tu negocio.',
+      'Borrar todo: elimina tu negocio y tus datos de este iPhone. Para confirmar, escribe BORRAR.'] },
   ];
+  return lista.filter((t): t is Tema => !!t);
+}
+
+function Pasos({ items }: { items: string[] }) {
+  return (
+    <View style={{ gap: 10 }}>
+      {items.map((x, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+          <View accessibilityElementsHidden importantForAccessibility="no" style={{ width: fs(22), height: fs(22), borderRadius: fs(11), backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+            <Text maxFontSizeMultiplier={1.4} style={{ fontSize: fs(12), fontWeight: '800', color: T.hc ? C.priDark : C.pri }}>{i + 1}</Text>
+          </View>
+          <View style={{ flex: 1 }} accessible accessibilityLabel={`Paso ${i + 1}. ${x}`}><P size={15}>{x}</P></View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Datos({ items }: { items: string[] }) {
+  return (
+    <View style={{ gap: 8 }}>
+      {items.map((x, i) => {
+        const k = x.indexOf(': ');
+        const corto = k > 0 && k < 40;
+        return (
+          <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+            <View accessibilityElementsHidden importantForAccessibility="no" style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: C.sub, marginTop: fs(9) }} />
+            <P size={15} style={{ flex: 1 }}>{corto ? <Text style={{ fontWeight: '700', color: C.navy }}>{x.slice(0, k + 1)}</Text> : null}{corto ? x.slice(k + 1) : x}</P>
+          </View>
+        );
+      })}
+    </View>
+  );
 }
 
 export default function AyudaScreen() {
   const prof = useStore((s) => s.profile);
   const [abierto, setAbierto] = useState<string | null>('cobrar');
-  const lista = temas(!!prof?.modules.inventory, prof?.terminology.purchase ?? 'Compras');
+  const lista = temas(prof);
   return (
     <Screen padTop={false}>
-      <Row style={{ gap: 10, marginBottom: 4 }}>
-        <HermesLogo size={40} />
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ flex: 1, fontSize: fs(28), fontWeight: '900', color: C.navy, letterSpacing: -0.6 }}>Cómo usar la app</Text>
-      </Row>
-      <P color={C.sub} style={{ marginBottom: 14 }}>Toca un tema para ver cómo funciona.</P>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ fontSize: fs(28), fontWeight: '900', color: C.navy, letterSpacing: -0.6 }}>Cómo usar la app</Text>
+      <P color={C.sub} style={{ marginTop: 2, marginBottom: 16 }}>Guía de cada sección.</P>
       {lista.map((t) => {
         const ab = abierto === t.id;
         return (
           <Panel key={t.id} style={{ borderWidth: 2, borderColor: ab ? (T.hc ? C.navy : C.pri) : T.hc ? C.line : 'transparent', marginBottom: 10 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`${t.titulo}. ${t.corto}`} accessibilityState={{ expanded: ab }}
+            <Pressable accessibilityRole="button" accessibilityLabel={`${t.titulo}. ${t.resumen}`} accessibilityState={{ expanded: ab }}
               onPress={() => { buzz('tap'); setAbierto(ab ? null : t.id); }}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10 }}>
               <IconoTinte name={t.icon} tint={t.tint} size={40} />
               <View style={{ flex: 1 }}>
                 <Text maxFontSizeMultiplier={1.5} style={{ fontSize: fs(17), fontWeight: '800', color: C.navy }}>{t.titulo}</Text>
-                <Small>{t.corto}</Small>
+                <Small>{t.resumen}</Small>
               </View>
               <View style={{ transform: [{ rotate: ab ? '90deg' : '0deg' }] }}><Icon name="chevron" size={18} color={C.sub} /></View>
             </Pressable>
             {ab ? (
-              <View style={{ paddingLeft: 66, paddingRight: 16, paddingBottom: 16, gap: 8 }}>
-                {t.puntos.map((x, i) => <P key={i} size={15}>{x}</P>)}
+              <View style={{ paddingHorizontal: 16, paddingBottom: 16, paddingTop: 4, gap: 12, borderTopWidth: T.border, borderColor: C.line, marginHorizontal: 0 }}>
+                <View style={{ height: 4 }} />
+                {t.pasos ? <Pasos items={t.pasos} /> : null}
+                {t.datos ? <Datos items={t.datos} /> : null}
+                {t.nota ? (
+                  <View style={{ backgroundColor: C.field, borderRadius: 12, padding: 12, borderWidth: T.hc ? T.border : 0, borderColor: C.line }}>
+                    <Small style={{ fontSize: fs(14), lineHeight: fs(14) * 1.4 }}>{t.nota}</Small>
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </Panel>

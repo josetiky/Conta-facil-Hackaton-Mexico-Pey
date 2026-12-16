@@ -7,18 +7,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Icon, setIconColor, type IconName } from './icons';
-import { PALETAS, elegirPaleta, modoVidrio, type Paleta } from './tema';
+import { PALETAS, elegirPaleta, modoVidrio, tipoDaltonismo, type Daltonismo, type Paleta } from './tema';
 import { buzz, moneyA11y, stripEmoji, type A11y } from './a11y';
 
 /** Paleta activa (cambia con el tema claro/oscuro y con "Alto contraste"). Paletas en tema.ts. */
 export const C: Paleta = { ...PALETAS.claro };
 /** Escala de letra, contraste y modo sencillo activos. */
-export const T = { scale: 1, hc: false, simple: false, border: 1, dark: false, glass: true };
+export const T = { scale: 1, hc: false, simple: false, border: 1, dark: false, glass: true, cb: 'no' as Daltonismo };
 export function applyTheme(a: A11y, reducirTransparencia = false) {
   const r = elegirPaleta(a, reducirTransparencia);
   Object.assign(C, r.colores);
   T.scale = a.textScale || 1; T.hc = !!a.highContrast; T.simple = !!a.simple; T.border = a.highContrast ? 2 : 1;
-  T.dark = r.oscuro; T.glass = r.vidrio;
+  T.dark = r.oscuro; T.glass = r.vidrio; T.cb = tipoDaltonismo(a.daltonismo);
   setIconColor(C.navy);
 }
 /** Tamaño de letra según el ajuste de la app (además, iOS aplica el tamaño de texto del sistema). */
@@ -111,10 +111,21 @@ export function BarraEstado() {
 export type Tinte = 'indigo' | 'oro' | 'verde' | 'coral';
 const TINTES_CLARO: Record<Tinte, [string, string]> = { indigo: ['#ECEBFB', '#4B4FD6'], oro: ['#FDF0D6', '#8A5200'], verde: ['#DDF3EA', '#13795B'], coral: ['#FDE6E1', '#B23A26'] };
 const TINTES_OSCURO: Record<Tinte, [string, string]> = { indigo: ['#262C40', '#C9CBFF'], oro: ['#33270A', '#FBBF24'], verde: ['#0F2E1D', '#4ADE80'], coral: ['#3A1414', '#F87171'] };
+// Modo para daltonismo: los cuatro tintes cambian a colores que se distinguen entre sí
+const TINTES_CB: Record<Exclude<Daltonismo, 'no'>, { claro: Record<Tinte, [string, string]>; oscuro: Record<Tinte, [string, string]> }> = {
+  rojoverde: {
+    claro: { indigo: ['#E3EBFA', '#1F56C4'], oro: ['#FBF0C2', '#6E5600'], verde: ['#DCEEFA', '#005F99'], coral: ['#FDE3D3', '#B33C00'] },
+    oscuro: { indigo: ['#1D2A45', '#8DB3FF'], oro: ['#2E2800', '#F5D547'], verde: ['#0E2440', '#7CBBFF'], coral: ['#3A1E0A', '#FF9A5C'] },
+  },
+  azulamarillo: {
+    claro: { indigo: ['#DDF1F3', '#00727F'], oro: ['#FBE6DD', '#8F3B12'], verde: ['#E1F0DE', '#2F6B2F'], coral: ['#FBE0E6', '#B0254F'] },
+    oscuro: { indigo: ['#16343A', '#5FD3DE'], oro: ['#3A200F', '#FFB38A'], verde: ['#13301A', '#8FD48A'], coral: ['#3A1420', '#FF8FAB'] },
+  },
+};
 /** Fondo y color de un ícono con tinte. Con alto contraste todos usan el acento (sin depender del color). */
 export function tinte(k: Tinte): { fondo: string; color: string } {
   if (T.hc) return { fondo: C.soft, color: C.pri };
-  const [fondo, color] = (T.dark ? TINTES_OSCURO : TINTES_CLARO)[k];
+  const [fondo, color] = (T.cb !== 'no' ? TINTES_CB[T.cb][T.dark ? 'oscuro' : 'claro'] : T.dark ? TINTES_OSCURO : TINTES_CLARO)[k];
   return { fondo, color };
 }
 /** Ícono en círculo de color. */

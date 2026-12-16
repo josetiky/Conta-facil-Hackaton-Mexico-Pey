@@ -87,7 +87,7 @@ export default function App() {
   useEffect(() => { useStore.getState().iniciarTitular(); }, []); // datos del titular: llavero (Keychain)
   useEffect(() => { if (!detected) detectSystemA11y().then((d) => useStore.getState().setA11y(d, true)).catch(() => {}); }, [detected]);
   // Al cambiar letra/contraste se redibuja todo sin perder la pantalla en la que estás.
-  const themeKey = `${a11y.textScale}-${a11y.highContrast}-${a11y.simple}-${a11y.theme ?? 'claro'}-${reducirT}`;
+  const themeKey = `${a11y.textScale}-${a11y.highContrast}-${a11y.simple}-${a11y.theme ?? 'claro'}-${a11y.daltonismo ?? 'no'}-${reducirT}`;
   const base = T.dark ? DarkTheme : DefaultTheme;
   const navTheme = { ...base, colors: { ...base.colors, background: C.bg, card: C.bg, primary: C.pri, text: C.navy, border: C.line } };
   if (!titularCargado) return (

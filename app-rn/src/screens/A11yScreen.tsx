@@ -3,9 +3,10 @@ import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useStore } from '../store';
 import { A11Y_DEFAULT, buzz, speak, TEXT_SIZES, useDictation, voiceSupport } from '../a11y';
-import type { Tema } from '../tema';
+import { tipoDaltonismo, type Daltonismo, type Tema } from '../tema';
 
 const TEMAS: { v: Tema; label: string }[] = [{ v: 'claro', label: 'Claro' }, { v: 'oscuro', label: 'Oscuro' }];
+const DALTONISMO: { v: Daltonismo; label: string }[] = [{ v: 'no', label: 'No' }, { v: 'rojoverde', label: 'Rojo-verde' }, { v: 'azulamarillo', label: 'Azul-amarillo' }];
 import { Amount, Banner, Btn, C, Card, fs, H, MicButton, P, Row, Screen, Segmented, Small, ToggleRow } from '../ui';
 
 export default function A11yScreen() {
@@ -32,6 +33,11 @@ export default function A11yScreen() {
         <H>Tema</H>
         <Segmented label="Tema" options={TEMAS} value={a.theme ?? 'claro'} onChange={(v) => set({ theme: v })} />
         <Small style={{ marginTop: 8 }}>Oscuro: azul marino con detalles champaña. Se guarda en este iPhone.</Small>
+      </Card>
+
+      <Card>
+        <H>Daltonismo</H>
+        <Segmented label="Daltonismo" options={DALTONISMO} value={tipoDaltonismo(a.daltonismo)} onChange={(v) => set({ daltonismo: v })} />
       </Card>
 
       <Card>

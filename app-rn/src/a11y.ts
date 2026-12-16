@@ -3,10 +3,10 @@
 // Los módulos nativos se cargan con try: si no están instalados, la app sigue funcionando y lo dice.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import { TEMA_PREDETERMINADO, type Tema } from './tema';
+import { TEMA_PREDETERMINADO, type Daltonismo, type Tema } from './tema';
 
-export type A11y = { textScale: number; highContrast: boolean; speak: boolean; haptics: boolean; simple: boolean; theme: Tema };
-export const A11Y_DEFAULT: A11y = { textScale: 1, highContrast: false, speak: false, haptics: true, simple: false, theme: TEMA_PREDETERMINADO };
+export type A11y = { textScale: number; highContrast: boolean; speak: boolean; haptics: boolean; simple: boolean; theme: Tema; daltonismo?: Daltonismo };
+export const A11Y_DEFAULT: A11y = { textScale: 1, highContrast: false, speak: false, haptics: true, simple: false, theme: TEMA_PREDETERMINADO, daltonismo: 'no' };
 export const TEXT_SIZES = [{ v: 1, label: 'Normal' }, { v: 1.18, label: 'Grande' }, { v: 1.36, label: 'Muy grande' }];
 
 let Speech: any = null, Haptics: any = null, SR: any = null;

@@ -19,7 +19,7 @@ export const RULES: Rule[] = [
   { id: 'R2', title: 'Sector solo digital',
     source: `${LEY}: la SHCP determina sectores donde el pago digital puede ser la única forma de pago. Ajuste configurable. Artículo: VERIFICAR`,
     evaluate: (op, ctx) => (op.kind === 'venta' && ctx.digitalOnlySector && op.method === 'efectivo')
-      ? { kind: 'block', msg: "Tu giro está marcado como 'solo pagos digitales'. Usa tarjeta, transferencia o CoDi (o abre una contingencia si fallan)." } : allow },
+      ? { kind: 'block', msg: "Tu negocio está marcado como 'solo pagos digitales'. Usa tarjeta, transferencia o CoDi (o abre una contingencia si fallan)." } : allow },
   { id: 'R3', title: 'Trazabilidad mínima',
     source: 'Bases del hackathon §11 (reglas verificables): monto, concepto, fecha y medio de pago.',
     evaluate: (op) => {
