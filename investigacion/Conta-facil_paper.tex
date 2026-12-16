@@ -1,0 +1,366 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage[sc]{mathpazo}
+\linespread{1.06}
+\usepackage[margin=1in,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{xcolor}
+\definecolor{azul}{RGB}{20,45,85}
+\definecolor{gris}{RGB}{95,100,110}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[font=small,labelfont={bf,sc},labelsep=period,justification=justified,singlelinecheck=false]{caption}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt,leftmargin=1.4em}
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\large\scshape\color{azul}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\itshape}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .5ex}{0.8ex}
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\footnotesize\scshape Conta-fácil: impacto, mercado y escalabilidad}
+\fancyhead[R]{\footnotesize\scshape Documento de trabajo, diciembre 2026}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\footnotesize\thepage}\renewcommand{\headrulewidth}{0pt}}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{colorlinks=true,linkcolor=azul,citecolor=azul,urlcolor=azul}
+\usepackage{xurl}
+\renewcommand{\ttdefault}{lmtt}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.15}
+
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\footnotesize\scshape\color{gris} Hackatón México de Pey \quad·\quad Camino «Negocios que cobran y entregan»}\\[1.2em]
+{\LARGE\bfseries Conta-fácil: impacto social y económico,\\[0.2em] tamaño de mercado y escalabilidad por WhatsApp}\\[1em]
+{\large Equipo Conta-fácil}\\[0.3em]
+{\small\itshape Documento de trabajo · 15 de diciembre de 2026}
+\end{center}
+\vspace{0.6em}
+
+\begin{abstract}
+\noindent México cuenta con cerca de 6.8 millones de micronegocios. En ellos, el 85\,\% de las compras menores a 500 pesos se liquida en efectivo y el 54.3\,\% de la población ocupada trabaja en la informalidad, de modo que sus ventas no dejan registro ni sirven como respaldo para obtener crédito. Este documento presenta Conta-fácil, una aplicación que cobra mediante CoDi real a través de la API de Pey, registra cada venta en una bitácora encadenada con SHA-256, marca el pedido como «listo para entregar» al confirmarse el pago y se configura mediante una entrevista por voz. Estimamos un mercado total de aproximadamente 8,000 millones de pesos anuales, un mercado servible de cerca de un millón de tienditas y fondas, y una meta alcanzable de 16,000 negocios activos en tres años. Proponemos un programa de escalabilidad basado exclusivamente en WhatsApp, utilizado por el 90.6\,\% de quienes poseen un smartphone, para eliminar la barrera de instalar una aplicación y favorecer la interacción por voz. El análisis de costos indica que la operación alcanza rentabilidad cerca de los 16,000 negocios; antes de ese umbral requiere ingresos compartidos con Pey o financiamiento de impacto.
+
+\medskip
+\sloppy\noindent\textbf{Palabras clave:} CoDi; inclusión financiera; micronegocios; informalidad; accesibilidad; WhatsApp; bancarización.
+\end{abstract}
+
+\section{Introducción}
+La economía mexicana descansa en unidades económicas muy pequeñas que cobran en efectivo y no registran sus ventas. De acuerdo con los Censos Económicos 2024, el 95.4\,\% de las unidades económicas son micro (de 0 a 10 personas) y el 64.3\,\% es informal; sin embargo, el 96.4\,\% del valor agregado censal bruto proviene de unidades formales \cite{ce2024}. La mayor parte de los negocios, por tanto, genera poco valor y apenas accede a servicios financieros. El Tabla~\ref{tab:contexto} resume los indicadores de contexto.
+
+\begin{table}[ht]
+\centering\small
+\caption{Indicadores de contexto.}\label{tab:contexto}
+\begin{tabularx}{\linewidth}{L r l}
+\toprule
+Indicador & Valor & Fuente\\
+\midrule
+Establecimientos en el país (2024) & 7,093,631 & \cite{ce2024}\\
+Unidades micro, de 0 a 10 personas (2023) & 95.4\,\% & \cite{ce2024}\\
+Unidades económicas informales (2023) & 64.3\,\% & \cite{ce2024}\\
+Tasa de informalidad laboral (sept.\ 2026) & 54.3\,\% & \cite{ioe2026}\\
+Población ocupada en la informalidad & 32.6 M & \cite{ioe2026}\\
+Personas que trabajan por cuenta propia & 13.4 M & \cite{ioe2026}\\
+Compras menores a 500 pesos pagadas en efectivo & 85\,\% & \cite{xataka}\\
+Adultos con cuenta de ahorro formal & 63.0\,\% & \cite{enif2024}\\
+Cuentas validadas en CoDi (julio 2026) & 20.6 M & \cite{ecosistema}\\
+Adultos que conocen CoDi / de ellos, lo han usado & 38.0 / 12.8\,\% & \cite{enif2024}\\
+Tienditas y pequeños comercios & $>$1.2 M & \cite{anpec}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Tres fenómenos convergen. Primero, el efectivo domina precisamente en el ticket pequeño, característico de la tiendita y la fonda. Segundo, CoDi ya dispone de infraestructura, pero solo alrededor del 5\,\% de los adultos lo ha utilizado alguna vez ($0.38 \times 0.128 \approx 0.049$). Tercero, el pequeño comercio enfrenta presión creciente: en la encuesta nacional de ANPEC de 2026, el 81.9\,\% reportó menor margen y, entre quienes sufrieron un delito, el 51.6\,\% fue por robo hormiga y el 20.1\,\% por extorsión \cite{anpec}. El efectivo en caja es parte del riesgo.
+
+\section{Descripción de la solución}
+Conta-fácil transforma una venta en efectivo, invisible para el sistema financiero, en un cobro digital con registro verificable. Cada cobro sigue el ciclo de la Figura~\ref{fig:flujo}. La llave de Pey reside exclusivamente en el servidor y el estado del pedido cambia únicamente cuando Pey reporta el pago como \texttt{PAID}.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=azul,rounded corners=2pt,minimum width=3.15cm,minimum height=1.45cm,align=center,font=\footnotesize,fill=azul!4},
+  arr/.style={-{Stealth[length=2.2mm]},thick,azul}]
+\node[box] (a) {\textbf{1. Solicitud}\\«cobra 120 comida»\\\textit{voz o texto}};
+\node[box,right=0.55cm of a] (b) {\textbf{2. QR CoDi (Pey)}\\\texttt{POST /codi/qr}\\\textit{se envía al cliente}};
+\node[box,right=0.55cm of b] (c) {\textbf{3. Confirmación}\\consulta periódica\\\texttt{PENDING}$\to$\texttt{PAID}};
+\node[box,right=0.55cm of c,fill=azul,text=white] (d) {\textbf{4. Registro}\\bitácora SHA-256\\«listo para entregar»};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
+\end{tikzpicture}
+\caption{Ciclo de un cobro en Conta-fácil.}\label{fig:flujo}
+\end{figure}
+
+La integridad de la bitácora se garantiza encadenando cada registro con el anterior:
+\begin{equation}
+h_i = \operatorname{SHA\text{-}256}\!\left(h_{i-1} \,\Vert\, \text{tipo}_i \,\Vert\, \text{datos}_i \,\Vert\, t_i\right), \qquad h_0 = \text{constante inicial},
+\end{equation}
+de modo que alterar cualquier venta pasada invalida todos los registros posteriores. Alrededor del cobro, la entrevista por voz configura la aplicación sin menús y el escáner de tickets con inteligencia artificial local en el iPhone (QVAC y Hermes) registra las compras a proveedores sin teclear y sin que los datos salgan del dispositivo.
+
+\section{Encaje por tipo de negocio}
+El mayor valor se concentra en negocios que cobran tickets pequeños y además entregan, donde se combinan el cobro CoDi, la bitácora y el aviso de «listo para entregar» (Tabla~\ref{tab:encaje}).
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Encaje de Conta-fácil por tipo de negocio.}\label{tab:encaje}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{2.9cm} L L l}
+\toprule
+Tipo de negocio & Problema actual & Aporte de Conta-fácil & Encaje\\
+\midrule
+Fonda o cocina económica con pedidos & Pedidos por WhatsApp, cobro en efectivo al entregar, falta de cambio & Cobro CoDi antes de cocinar; al pagarse, el pedido pasa a «listo para entregar» & Alto\\
+Tienda de abarrotes & Efectivo en caja (robo, extorsión); desconoce su utilidad & Cobro sin efectivo, bitácora diaria, escáner de tickets de proveedores & Alto\\
+Venta por catálogo o comida casera & Transferencias sin confirmar, comprobantes falsos & El estado \texttt{PAID} lo confirma Pey, no una captura de pantalla & Alto\\
+Puesto de mercado o tianguis & Efectivo, sin registro ni crédito & Bitácora como historial para solicitar crédito & Medio\\
+Oficios a domicilio & Cobro informal, cotizaciones en papel & Cotizaciones, cobro al terminar, comprobante & Medio\\
+Papelería, farmacia o ferretería pequeña & Inventario extenso & Cobro y bitácora; inventario detallado aún no & Medio-bajo\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Impacto social y económico}
+\subsection{Dimensión económica}
+\begin{itemize}
+\item \textbf{Menor costo de cobro.} Las terminales de tarjeta cobran entre 2\,\% y 3\,\% por transacción \cite{ecosistema}. Una fonda que vende 3,000 pesos diarios pagaría alrededor de 1,950 pesos mensuales con una tasa de 2.5\,\% durante 26 días. CoDi opera sobre SPEI; resta confirmar la tarifa de Pey por cobro.
+\item \textbf{Historial de ingresos.} La bitácora encadenada constituye un registro difícil de alterar que puede respaldar una solicitud de crédito, un apoyo público o la incorporación a un régimen fiscal simplificado como RESICO.
+\item \textbf{Menor efectivo en caja}, y en consecuencia menor exposición a robo y extorsión.
+\item \textbf{Pagos efectivamente confirmados}, lo que elimina el fraude mediante comprobantes falsificados.
+\end{itemize}
+\subsection{Dimensión social}
+\begin{itemize}
+\item \textbf{Inclusión del vendedor, no solo del comprador.} La ENIF mide la tenencia de cuentas; Conta-fácil logra que el negocio utilice esa cuenta para cobrar.
+\item \textbf{Brecha de género.} El 72.8\,\% de las mujeres tiene al menos un producto financiero frente al 80.9\,\% de los hombres, y solo el 15.7\,\% de ellas conoce DiMo \cite{enif2024}.
+\item \textbf{Accesibilidad.} En México hay 9.5 millones de personas con discapacidad (7.3\,\% de la población) \cite{discap}. En comercio y servicios, las dificultades más frecuentes del personal son ver y caminar; la interfaz de voz, la confirmación hablada y la vibración responden a ellas.
+\item \textbf{Personas mayores y zonas rurales.} Solo el 57.8\,\% de las personas de 65 a 74 años usa internet y la brecha urbano-rural es de 13.7 puntos porcentuales \cite{endutih}.
+\end{itemize}
+
+\section{Tamaño de mercado}
+Suponiendo un plan de 99 pesos mensuales por negocio, el ingreso anual potencial de cada nivel es
+\begin{equation}
+I = N \times 99 \times 12 = 1{,}188\,N \ \text{pesos},
+\end{equation}
+donde $N$ es el número de negocios. La Figura~\ref{fig:mercado} y el Tabla~\ref{tab:mercado} presentan los tres niveles.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+\fill[azul!10] (0,0) circle (2.1);
+\fill[azul!35] (0,-0.85) circle (1.25);
+\fill[azul] (0,-1.68) circle (0.42);
+\node[azul] at (0,1.55) {\textbf{TAM}};
+\node at (0,-0.35) {\textbf{SAM}};
+\node[white] at (0,-1.68) {\textbf{SOM}};
+\draw[gris] (1.55,1.2)--(2.8,1.2) node[right,align=left,text=black]{\textbf{TAM:} $\sim$6.8 M micronegocios\\\textcolor{gris}{$\sim$8,000 M pesos/año}};
+\draw[gris] (1.2,-0.5)--(2.8,-0.5) node[right,align=left,text=black]{\textbf{SAM:} $\sim$1.0 M tienditas y fondas\\\textcolor{gris}{$\sim$1,200 M pesos/año}};
+\draw[gris] (0.42,-1.68)--(2.8,-1.68) node[right,align=left,text=black]{\textbf{SOM:} 16,000 negocios en tres años\\\textcolor{gris}{$\sim$19 M pesos/año}};
+\end{tikzpicture}
+\caption{Mercado total (TAM), servible (SAM) y alcanzable (SOM). Círculos no a escala.}\label{fig:mercado}
+\end{figure}
+
+\begin{table}[ht]
+\centering\small
+\caption{Estimación de mercado.}\label{tab:mercado}
+\begin{tabularx}{\linewidth}{l L r r}
+\toprule
+Nivel & Definición & Negocios & Ingreso anual\\
+\midrule
+TAM & Todos los micronegocios: 95.4\,\% de 7.09 M establecimientos & $\sim$6.8 M & $\sim$8,000 M\\
+SAM & Tienditas (1.2 M) y fondas ($\sim$0.6 M, supuesto), con celular (84.6\,\%) y cuenta bancaria (63\,\%) & $\sim$1.0 M & $\sim$1,200 M\\
+SOM & 1.6\,\% del SAM, iniciando en la Ciudad de México & 16,000 & $\sim$19 M\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Supuestos y limitaciones.} El porcentaje de unidades micro corresponde al sector privado en 2023; aplicarlo a 2024 es una aproximación. La cifra de fondas es un supuesto por confirmar con la rama 722 del Censo Económico 2024. Los filtros de celular y cuenta provienen de encuestas a personas, no a dueños de negocio. Si cada negocio del SOM cobrara 1,500 pesos diarios por CoDi durante 26 días, Conta-fácil canalizaría unos 624 millones de pesos mensuales a través de Pey, argumento central para una alianza de ingresos compartidos.
+
+\section{Usuario ideal y usuarios no objetivo}
+El usuario ideal atiende, solo o con su familia, una fonda o tiendita; cobra tickets de 50 a 200 pesos, ya recibe pedidos por WhatsApp y desea reducir el manejo de efectivo. Como perfil ilustrativo, considérese a Lupita, de 48 años, con una fonda en Iztapalapa: vende de 60 a 120 comidas diarias, la mitad por pedidos de WhatsApp que entrega su hijo; tiene cuenta con CoDi pero nunca lo ha usado para cobrar; usa lentes y prefiere las notas de voz; anota sus ventas en una libreta y le negaron un crédito por falta de comprobantes.
+
+\begin{table}[ht]
+\centering\small
+\caption{Rasgos del usuario ideal.}\label{tab:ideal}
+\begin{tabularx}{\linewidth}{l L}
+\toprule
+Rasgo & Justificación\\
+\midrule
+De 1 a 5 personas en el negocio & Reemplaza la libreta; no compite con un ERP\\
+Ticket promedio menor a 500 pesos & Ahí domina el efectivo y más pesa la comisión de tarjeta\\
+Entrega a domicilio o para llevar & Aprovecha la transición \texttt{PAID} $\to$ «listo para entregar»\\
+Cuenta bancaria con CoDi & Requisito para recibir el cobro vía Pey\\
+Uso diario de WhatsApp & Base de la versión exclusiva por WhatsApp\\
+Baja visión o poca práctica digital & La interfaz de voz es la ventaja diferencial\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Un segundo usuario relevante son las organizaciones que agrupan a estos negocios: ANPEC, mercados públicos, cooperativas y programas de microcrédito. El Tabla~\ref{tab:no} identifica a quienes Conta-fácil no conviene.
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Usuarios no objetivo.}\label{tab:no}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.6cm} L >{\raggedright\arraybackslash}p{3.2cm}}
+\toprule
+Tipo de usuario & Motivo & Alternativa adecuada\\
+\midrule
+Empresa mediana o cadena con ERP y CFDI masivo & No emite facturas ni gestiona inventario detallado o sucursales & Punto de venta con facturación\\
+Clientes que pagan a crédito o a meses & CoDi cobra de la cuenta del cliente, sin crédito & Terminal de tarjeta\\
+Tienda exclusivamente en línea & El valor está en el cobro presencial o la entrega local & Ligas de pago y pasarelas\\
+Vendedor sin cuenta bancaria & CoDi requiere una cuenta para recibir el dinero & Abrir primero una cuenta básica\\
+Cobros masivos y rápidos & Esperar la confirmación es lento para filas grandes & Tarjeta sin contacto\\
+Quien no desea registro de ventas & La bitácora existe para dejar registro & No es usuario objetivo\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Debe reconocerse una limitación del lado del comprador: si los clientes no tienen CoDi activado, el negocio seguirá cobrando en efectivo. Solo el 12.8\,\% de quienes conocen CoDi lo ha usado, por lo que parte del trabajo consiste en educar al cliente final.
+
+\section{Programa de escalabilidad: Conta-fácil exclusivamente por WhatsApp}
+Se propone que un negocio pueda cobrar, registrar y avisar entregas escribiendo o enviando una nota de voz a un número de WhatsApp, sin instalar ninguna aplicación. La justificación es triple: el 90.6\,\% de los usuarios de smartphone utiliza mensajería instantánea \cite{endutih}; el 69\,\% de los mexicanos prefiere contactar a un negocio por mensaje \cite{clabe}; y Meta no procesa pagos en México, limitándose a permitir compartir la CLABE en el chat \cite{clabe}. Un cobro CoDi con confirmación automática dentro de WhatsApp es un espacio que Conta-fácil puede ocupar junto con Pey.
+
+\subsection{Flujo operativo}
+\begin{enumerate}
+\item La dueña envía «cobra 120 comida corrida» por texto o nota de voz.
+\item El servidor crea el cobro en Pey y responde con el código QR y el monto, listo para reenviarse al cliente.
+\item El servidor consulta a Pey periódicamente hasta obtener el estado \texttt{PAID}.
+\item Registra la venta en la bitácora, marca el pedido como «listo para entregar» y confirma por texto y voz.
+\item Comandos de apoyo: «¿cuánto vendí hoy?», «pedidos pendientes», «resumen del mes» (en PDF para un crédito).
+\end{enumerate}
+
+\subsection{Hoja de ruta}
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+\draw[line width=3pt,azul!20,line cap=round] (0,0)--(14.6,0);
+\foreach \x/\n/\c in {1.3/0/25,5.3/1/50,9.3/2/75,13.3/3/100}{\fill[azul!\c] (\x,0) circle (0.24); \node[white,font=\scriptsize\bfseries] at (\x,0){\n};}
+\node[gris] at (1.3,0.55){ene--feb 2027}; \node[gris] at (5.3,0.55){mar--jun 2027}; \node[gris] at (9.3,0.55){jul--dic 2027}; \node[gris] at (13.3,0.55){2028};
+\node[align=center,below] at (1.3,-0.35){\textbf{Piloto: 20}\\cobro por texto\\confirmación \texttt{PAID}\\resumen diario};
+\node[align=center,below] at (5.3,-0.35){\textbf{Voz y entregas: 500}\\notas de voz\\aviso al cliente final\\alianza con mercados};
+\node[align=center,below] at (9.3,-0.35){\textbf{Crédito: 3,000}\\reporte mensual firmado\\guía RESICO\\promotoras en campo};
+\node[align=center,below] at (13.3,-0.35){\textbf{Escala: 16,000}\\otras ciudades\\cuota por cobro\\ingresos con Pey};
+\end{tikzpicture}
+\caption{Hoja de ruta propuesta con la meta de negocios activos por fase.}\label{fig:ruta}
+\end{figure}
+
+\subsection{Privacidad}
+En la aplicación, la inteligencia artificial se ejecuta en el iPhone y los datos no salen del dispositivo. En WhatsApp, el texto y la voz transitan por servidores de Meta y de Conta-fácil, por lo que debe actualizarse el aviso de privacidad y almacenarse el mínimo de datos. La llave de Pey permanece exclusivamente en el servidor. La aplicación de iPhone se conserva como versión completa y WhatsApp funciona como puerta de entrada.
+
+\section{Costos operativos y punto de equilibrio}
+Desde el 1 de octubre de 2026, Meta cobra los mensajes de servicio después de los primeros 1,000 gratuitos al mes por número \cite{expansion}: MX\$0.1565 por mensaje de servicio o utilidad y MX\$0.7298 por mensaje de marketing \cite{invent}. Con dos respuestas por venta y 150 ventas mensuales, el costo de WhatsApp por negocio es
+\begin{equation}
+c_{\text{WA}} = 150 \times 2 \times 0.1565 \approx 47 \ \text{pesos al mes}.
+\end{equation}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar, width=0.86\linewidth, height=5.6cm, bar width=16pt,
+  symbolic x coords={Fase 1 (500),Fase 2 (3{,}000),Fase 3 (16{,}000)}, xtick=data,
+  ymin=0, ymax=1.8, ylabel={Millones de pesos al mes}, ylabel style={font=\footnotesize},
+  tick label style={font=\footnotesize}, legend style={font=\footnotesize,at={(0.5,1.03)},anchor=south,draw=none,legend columns=2,/tikz/every even column/.append style={column sep=1em}},
+  nodes near coords, nodes near coords style={font=\scriptsize}, every node near coord/.append style={/pgf/number format/.cd,fixed,precision=2},
+  axis lines*=left, enlarge x limits=0.22, ymajorgrids, grid style={gray!20}]
+\addplot[fill=gris!55,draw=none] coordinates {(Fase 1 (500),0.0537) (Fase 2 (3{,}000),0.3262) (Fase 3 (16{,}000),1.2372)};
+\addplot[fill=azul,draw=none] coordinates {(Fase 1 (500),0.0495) (Fase 2 (3{,}000),0.297) (Fase 3 (16{,}000),1.584)};
+\legend{Gasto mensual, Ingreso mensual (99 pesos por negocio)}
+\end{axis}
+\end{tikzpicture}
+\caption{Gasto e ingreso mensual por fase. La operación alcanza el equilibrio solo en la fase 3.}\label{fig:costos}
+\end{figure}
+
+\begin{table}[ht]
+\centering\small
+\caption{Gasto mensual estimado en pesos (supuestos propios, por validar en el piloto).}\label{tab:costos}
+\begin{tabularx}{\linewidth}{L r r r r}
+\toprule
+Concepto & Piloto (20) & Fase 1 (500) & Fase 2 (3,000) & Fase 3 (16,000)\\
+\midrule
+Servidores y base de datos & 1,500 & 5,000 & 15,000 & 50,000\\
+Mensajes de WhatsApp & 0 & 23,500 & 141,000 & 752,000\\
+Transcripción de notas de voz & 200 & 2,000 & 10,000 & 40,000\\
+Apple Developer y dominios & 200 & 200 & 200 & 200\\
+Desarrollo (sueldos) & 0 & 0 & 90,000 & 180,000\\
+Promotoras en campo & 0 & 15,000 & 45,000 & 150,000\\
+Soporte a negocios & 0 & 8,000 & 15,000 & 45,000\\
+Contabilidad, legal y privacidad & 0 & 0 & 10,000 & 20,000\\
+\midrule
+\textbf{Gasto total} & \textbf{1,900} & \textbf{53,700} & \textbf{326,200} & \textbf{1,237,200}\\
+\textbf{Ingreso (99 pesos/mes)} & \textbf{1,980} & \textbf{49,500} & \textbf{297,000} & \textbf{1,584,000}\\
+\textbf{Resultado} & $\approx$0 & $-$4,200 & $-$29,200 & $+$346,800\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Los gastos no recurrentes incluyen el aviso de privacidad y la revisión legal ($\sim$20,000 pesos), el registro de marca ($\sim$3,000 pesos) y la verificación del negocio ante Meta. Para cerrar el déficit de las fases 1 y 2 se proponen: ingresos compartidos con Pey por cobro procesado; una sola respuesta por venta, lo que reduce a la mitad el costo de WhatsApp; fondos de impacto para financiar a las promotoras; y un plan con cuota de un peso por cobro. La tarifa de Pey por cobro CoDi, aún por confirmar, puede modificar el precio mínimo viable.
+
+\section{Del negocio local a la bancarización del país}
+Para que Conta-fácil no solo ordene negocios sino que incorpore más personas al sistema financiero, debe actuar sobre cinco palancas:
+\begin{enumerate}
+\item \textbf{Apertura de cuentas desde WhatsApp.} El 37\,\% de los adultos carece de cuenta de ahorro formal \cite{enif2024}. Se requiere una alianza con un banco o fintech participante de CoDi para abrir cuentas de bajo riesgo con INE y celular, guiadas por voz. Conta-fácil nunca custodia dinero.
+\item \textbf{Activación de CoDi del lado del comprador.} Cada QR puede acompañarse de una nota de voz de 20 segundos que explique cómo pagar, más un incentivo del negocio.
+\item \textbf{Historial de ventas como llave al crédito.} Con consentimiento expreso del dueño, la bitácora puede compartirse con microfinancieras (Compartamos ya participa en CoDi \cite{banxico}) como dato alterno de evaluación.
+\item \textbf{Ahorro automático.} Apartar un porcentaje de cada cobro, con aviso por voz del saldo acumulado.
+\item \textbf{Educación financiera contextual}, en el momento oportuno, con material público de CONDUSEF y Banxico.
+\end{enumerate}
+Además del desarrollo técnico, se requieren alianzas con un banco o fintech y con al menos una microfinanciera; consentimiento expreso conforme a la ley de protección de datos personales; y una revisión legal que confirme que, mientras no reciba ni custodie dinero de terceros, Conta-fácil no necesita autorización como institución financiera.
+
+\section{Métricas de impacto y riesgos}
+El éxito se mide por el volumen que migra del efectivo a la cuenta y por el número de personas que obtienen un servicio financiero gracias a su historial, no por descargas.
+
+\begin{table}[ht]
+\centering\small
+\caption{Métricas de impacto a tres años (propuesta).}\label{tab:metricas}
+\begin{tabularx}{\linewidth}{L r}
+\toprule
+Métrica & Meta\\
+\midrule
+Negocios activos (al menos un cobro semanal) & 16,000\\
+Proporción de ventas cobradas por CoDi & de 0 a 30\,\%\\
+Cuentas bancarias abiertas a través de Conta-fácil & 3,000\\
+Compradores que pagan con CoDi por primera vez & 100,000\\
+Negocios que obtienen crédito con su bitácora & 1,000\\
+Negocios dirigidos por mujeres & $>$60\,\%\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[ht]
+\centering\small
+\caption{Riesgos principales y mitigación.}\label{tab:riesgos}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.6cm} L}
+\toprule
+Riesgo & Mitigación\\
+\midrule
+Compradores sin CoDi activado & Instrucciones por voz en cada QR; efectivo y modo simulado como respaldo etiquetado\\
+Cambios de precios o reglas de Meta & Pocos mensajes por venta; aplicación de iPhone como canal alterno\\
+Cambios de tarifa o caídas de Pey & Contrato con niveles de servicio; posibilidad de un segundo proveedor\\
+Fuga de datos de ventas & Datos mínimos, cifrado, llave solo en el servidor\\
+Abandono por falta de valor percibido & Resumen diario por voz con ventas y comisiones ahorradas\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Conclusiones}
+Conta-fácil actúa en el punto exacto donde México sigue dependiendo del efectivo: el ticket pequeño del micronegocio. Mediante CoDi real vía Pey, una bitácora verificable y una interfaz de voz, convierte ventas invisibles en historial financiero. Llevarlo a WhatsApp lo pone al alcance de quienes ya usan esa aplicación a diario, incluidas personas mayores y personas con discapacidad. El camino a la rentabilidad pasa por una alianza con Pey y por medir lo que importa: cuentas abiertas, pagos digitales y créditos obtenidos.
+
+\begin{thebibliography}{99}\small
+\setlength{\itemsep}{2pt}
+\bibitem{ce2024} INEGI. \emph{Censos Económicos 2024: resultados definitivos}. Comunicado de prensa, 2025. \url{https://www.inegi.org.mx/contenidos/saladeprensa/boletines/2025/ce/CE2024_def.pdf}
+\bibitem{ioe2026} INEGI. \emph{Indicadores de Ocupación y Empleo, septiembre de 2026}. Boletín 634/26. \url{https://www.inegi.org.mx/contenidos/saladeprensa/boletines/2026/iooe/IOE2026_10.pdf}
+\bibitem{enif2024} INEGI y CNBV. \emph{Encuesta Nacional de Inclusión Financiera (ENIF) 2024}. \url{https://www.inegi.org.mx/contenidos/saladeprensa/boletines/2025/enif/ENIF2024_CP.pdf}
+\bibitem{endutih} INEGI. \emph{Encuesta Nacional sobre Disponibilidad y Uso de Tecnologías de la Información en los Hogares (ENDUTIH) 2025}. \url{https://www.inegi.org.mx/contenidos/saladeprensa/boletines/2026/endutih/ENDUTIH_25_RR.pdf}
+\bibitem{discap} INEGI. \emph{Estadísticas a propósito del Día Internacional de las Personas con Discapacidad}, 2025. \url{https://en.www.inegi.org.mx/contenidos/saladeprensa/aproposito/2025/EAP_PersDiscap_25.pdf}
+\bibitem{banxico} Banco de México. \emph{Estado de la implantación de CoDi}. Actualizado el 10 de julio de 2026. \url{https://www.banxico.org.mx/sistemas-de-pago/codi-avances-banco-mexico.html}
+\bibitem{ecosistema} Ecosistema Startup. «CoDi crece 12.8\,\% con 20.6M cuentas». 11 de agosto de 2026 (cifras atribuidas a Banxico). \url{https://ecosistemastartup.com/?p=98249}
+\bibitem{xataka} Xataka México. «Pagos digitales crecen en México, pero 85\,\% de las compras de menos de 500 pesos siguen realizándose en efectivo». 21 de agosto de 2025. \url{https://www.xataka.com.mx/otros-1/crecen-pagos-digitales-85-compras-menores-a-500-pesos-mexico-siguen-efectivo}
+\bibitem{anpec} Infobae México. Encuesta nacional de la Alianza Nacional de Pequeños Comerciantes (ANPEC), edición 27. 6 de agosto de 2026. \url{https://www.infobae.com/mexico/2026/08/06/inseguridad-e-inflacion-le-pegan-a-las-tiendas-de-la-esquina-anpec/}
+\bibitem{clabe} Expansión. «WhatsApp Business hará más fácil compartir la CLABE a negocios». 4 de septiembre de 2025. \url{https://expansion.mx/tecnologia/2025/09/04/whatsapp-business-hara-mas-facil-compartir-clabe-negocios}
+\bibitem{expansion} Expansión. «Se acabó el WhatsApp gratis para las empresas». 27 de octubre de 2026. \url{https://expansion.mx/tecnologia/2026/10/27/se-acabo-el-whatsapp-gratis-para-las-empresas-llegan-facturas-de-hasta-32-000-pesos-pero-tiene-sus-ventajas}
+\bibitem{invent} Invent. \emph{Precios de WhatsApp Business Platform en México}. Tarifas vigentes desde el 1 de octubre de 2026. \url{https://www.useinvent.com/es/whatsapp-pricing/mexico}
+\end{thebibliography}
+\end{document}
